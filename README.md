@@ -25,7 +25,7 @@ Surge is capped at 2× the distance and time charges. Pick-up fares follow LTFRB
 
 ## Hosting
 
-Hosted on Vercel as a static site: import this repo at vercel.com/new, keep the framework preset on "Other" with no build command, and deploy. Every push to `main` redeploys.
+Hosted on GitHub Pages from the `main` branch root: Settings → Pages → Deploy from a branch → `main` / `(root)`. The site is at https://paulescobia13.github.io/GrabCal/ and every push to `main` redeploys. The repo has to stay public for Pages on a free account. (A `vercel.json` is included too, in case it moves to Vercel.)
 
 ## Install on your phone
 

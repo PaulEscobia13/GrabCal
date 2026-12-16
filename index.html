@@ -159,6 +159,7 @@ main{padding-block:14px 24px}
 .tr .am{text-align:right}.tr .am b{display:block;font:700 16px 'Space Grotesk',sans-serif}.tr .am span{font-size:12px;color:var(--mute)}
 .tr .am span.lo{color:var(--bad)}
 .src{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;color:var(--mute)}
+.gasbox{display:flex;gap:12px;align-items:flex-end;margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line)}.gasbox>div{flex:1}.gasbox span{display:block;font-size:13px;color:var(--mute)}.gasbox b{display:block;font:700 26px 'Space Grotesk',sans-serif}.gasbox em{font-style:normal;font-size:12px;color:var(--mute)}.gasbox label{width:110px;flex:none}
 .next{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg)}.next b{display:block;font:700 20px 'Space Grotesk',sans-serif;color:var(--hot)}.next span{font-size:13px;color:var(--mute)}
 .shiftbox{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.shiftbox .d{font:700 26px 'Space Grotesk',sans-serif}.shiftbox .d small{font-size:14px;color:var(--mute);font-weight:500}
 .empty{color:var(--mute);font-size:14px;padding:8px 0}
@@ -416,7 +417,8 @@ function shiftInfo(){
   const per=S.length?net/S.length:typicalNet();
   const bk=left>0&&per>0?Math.ceil(left/per):0;
   let cyc=60;if(S.length>=2){const t0=new Date(S[0].iso).getTime(),t1=new Date(S[S.length-1].iso).getTime();if(t1>t0)cyc=(t1-t0)/60000/(S.length-1)}
-  return {S,net,b,g,need,left,per,bk,hrs:bk*cyc/60,cyc,fromData:S.length>0};
+  const dk=S.reduce((a,x)=>a+(x.dk!=null?x.dk:(x.km||0)+3),0)+(+load('gfc-home',0)||0),L=n('kml')>0?dk/n('kml'):0;
+  return {S,net,b,g,need,left,per,bk,hrs:bk*cyc/60,cyc,fromData:S.length>0,dk,L,gasP:L*n('gas')};
 }
 function shiftHtml(I,short){
   const toB=Math.max(0,Math.min(I.net,I.b)),toG=Math.max(0,Math.min(I.net-I.b,I.g));
@@ -428,7 +430,7 @@ function shiftHtml(I,short){
 }
 function drawLog(){
   const I=shiftInfo();
-  $('prog').innerHTML=shiftHtml(I)+`<div class="btns"><button type="button" class="ghost" id="newshift">Start new shift</button></div>`;
+  $('prog').innerHTML=shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div><div class="btns"><button type="button" class="ghost" id="newshift">Start new shift</button></div>`;
   $('shiftbox').hidden=!I.S.length;if(I.S.length)$('shiftbox').innerHTML=shiftHtml(I,true);
   const SL=I.S.slice().reverse();
   $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · ${peso(x.fare)} · ${x.s}×</span></div><div class="r"><b>${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-i="${i}" aria-label="Remove booking">✕</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Check one and tap “Add to today\'s log”.</li>';
@@ -443,11 +445,12 @@ function drawCab(){
 $('cabb').addEventListener('click',()=>{const o=$('cabp').hidden;$('cabp').hidden=!o;$('cabb').setAttribute('aria-expanded',o)});
 document.addEventListener('click',e=>{if(!$('cabp').hidden&&!e.target.closest('#cabp,#cabb')){$('cabp').hidden=true;$('cabb').setAttribute('aria-expanded',false)}});
 
+$('prog').addEventListener('change',e=>{if(e.target.id==='homekm'){store('gfc-home',parseFloat(e.target.value)||0);drawLog()}});
 $('prog').addEventListener('click',e=>{if(e.target.id!=='newshift')return;const bt=e.target;if(bt.dataset.arm){store('gfc-shift',Date.now());drawLog()}else{bt.dataset.arm=1;bt.textContent='Tap again to start a new shift';setTimeout(()=>{if(bt.isConnected){delete bt.dataset.arm;bt.textContent='Start new shift'}},3000)}});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
 $('add').addEventListener('click',()=>{
   tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
-  log.push({gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
+  log.push({gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
   store('gfc-log',log);setManual(false);drawLog();drawHist();
   const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent="Add to today's log",1500);
 });

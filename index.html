@@ -285,7 +285,7 @@ function render(){
   const r=c.r,sur=c.fare-r.b-c.dt-c.pick,pk=n('pkm'),ek=n('ekm');
   const grp=(t,sub,rows)=>`<div class="grp"><div class="gh"><b>${t}</b><span>${sub}</span></div>${rows.map(x=>`<div class="ln${x[2]?' '+x[2]:''}"><span>${x[0]}</span><span>${x[1]}</span></div>`).join('')}</div>`;
   $('br').innerHTML=
-   grp('1 · Pick-up','to the rider: '+pk+' km, about '+n('pmin')+' min',[['Pick-up fare (all yours, no commission)',peso(c.pick)]])+
+   grp('1 · Pick-up','to the rider: '+pk+' km, about '+n('pmin')+' min',[['Pick-up fare',peso(c.pick)]])+
    grp('2 · The ride','pick-up to drop-off: '+c.km+' km, '+c.mn+' min',[['Base fare',peso(r.b)],['Distance: '+c.km+' km × '+peso(r.k),peso(c.km*r.k)],['Time: '+c.mn+' min × '+peso(r.m),peso(c.mn*r.m)],['Surge ('+s.toFixed(2)+'×)',peso(sur)]])+
    grp('3 · Your take','',[['Passenger pays',peso(c.fare),'tot'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut'],['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],['You keep',peso(c.net),'keep']]);
   const o={};keep.forEach(k=>o[k]=$(k).value);store('gfc-set',o);

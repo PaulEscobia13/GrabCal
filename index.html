@@ -289,8 +289,9 @@ function setManual(m){whenManual=m;$('wstate').textContent=m?'Set by you':'Live:
 $('when').value=nowLocal();
 setInterval(tickNow,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickNow()});
 
-const START=[['Better Living','Makati',13.2,20,58,0],['Better Living','BGC',14,22,58,0],['BGC','Makati',6,12,35,0],['Makati','Alabang',20,25,75,0],['Makati','Sukat',16,22,65,0]];
+const START=[['Makati','BGC',6,12,35,0],['Makati','Better Living',13.2,20,58,0],['BGC','Better Living',14,22,58,0],['Makati','Sukat',16,22,65,0],['BGC','Sukat',16.5,25,60,0],['Makati','Alabang',20,25,75,0],['BGC','Alabang',18.5,25,70,0]];
 let routes=load('gfc-routes2',null)||START.map(r=>r.slice()),sel=-1,editing=-1,delArm=false;
+try{if(!localStorage.getItem('gfc-add2')){const same=(a,b)=>a.toLowerCase().replace('sucat','sukat')==b.toLowerCase().replace('sucat','sukat');START.forEach(x=>{if(!routes.some(y=>(same(y[0],x[0])&&same(y[1],x[1]))||(same(y[0],x[1])&&same(y[1],x[0]))))routes.push(x.slice())});localStorage.setItem('gfc-add2','1');localStorage.setItem('gfc-add1','1')}}catch(e){}
 try{if(!localStorage.getItem('gfc-add1')){[['Makati','Alabang',20,25,75,0],['Makati','Sukat',16,22,65,0]].forEach(x=>{if(!routes.some(y=>y[0]==x[0]&&y[1]==x[1]))routes.push(x)});localStorage.setItem('gfc-add1','1')}}catch(e){}
 const saveR=()=>store('gfc-routes2',routes);
 saveR();

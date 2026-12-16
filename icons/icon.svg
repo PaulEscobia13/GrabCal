@@ -1,9 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#06222e"/>
-  <path d="M136 316a120 120 0 0 1 240 0" fill="none" stroke="#1d4b5d" stroke-width="40" stroke-linecap="round"/>
-  <path d="M136 316a120 120 0 0 1 120-120" fill="none" stroke="#4fd6a4" stroke-width="40" stroke-linecap="round"/>
-  <path d="M256 196a120 120 0 0 1 84.9 35.1" fill="none" stroke="#f5b700" stroke-width="40" stroke-linecap="round"/>
-  <line x1="256" y1="316" x2="322" y2="238" stroke="#ff2e7e" stroke-width="22" stroke-linecap="round"/>
-  <circle cx="256" cy="316" r="30" fill="#ff2e7e"/>
-  <text x="256" y="408" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="64" fill="#dff1f7">₱</text>
+  <rect width="512" height="512" fill="#ff2e7e"/>
+  <text x="256" y="345" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="250" fill="#ffffff">₱</text>
 </svg>

@@ -55,7 +55,7 @@ main{padding-block:14px 24px}
   .sec{display:none}
   body[data-tab=check] #sCheck,body[data-tab=routes] #sRoutes,body[data-tab=today] #sToday{display:grid}
   #sCheck .colL,#sCheck .colR{display:contents}
-  #chips{order:1}#res{order:2}#f{order:3}#money{order:4}
+  #chips{order:1}#selr{order:2}#res{order:3}#f{order:4}#money{order:5}
   .tabs{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
   .tabs button{background:transparent;color:var(--mute);border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
   .tabs button svg{width:22px;height:22px}
@@ -105,6 +105,9 @@ main{padding-block:14px 24px}
 .ln.tot{font-weight:600}.ln.cut span:last-child{color:var(--bad)}
 .ln.keep{border:0;font-weight:700;font-size:18px}.ln.keep span:last-child{color:var(--hot)}
 .addlog{width:100%;margin-top:12px}
+.selr{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--hot);border-radius:14px;padding:8px 8px 8px 14px}
+.selr span{font-size:12px;color:var(--mute);width:100%;margin-bottom:-4px}.selr b{font:700 17px 'Space Grotesk',sans-serif}.selr em{font-style:normal;font-size:13px;color:var(--mute);order:3;width:100%;margin-top:-4px}.selr b{flex:1}
+.selr .ib{min-width:36px;min-height:36px;font-size:14px}
 .wl{display:flex;align-items:baseline;gap:8px}.wl label{flex:none}#wstate{font-size:12px;color:var(--hot);font-weight:600}
 .lnk{background:none;color:var(--hot);min-height:28px;padding:0;margin-left:auto;font-size:13px;text-decoration:underline}
 
@@ -165,6 +168,7 @@ main{padding-block:14px 24px}
     <h2 class="h">Check a booking</h2>
     <div class="colL">
       <div class="chips" id="chips" aria-label="Quick routes"></div>
+      <div class="selr" id="selr" hidden></div>
       <form class="card" id="f">
         <div class="fields">
           <div class="full fare"><label for="fare">Fare quoted (₱)</label><input id="fare" type="number" inputmode="decimal" value="329"></div>
@@ -218,13 +222,14 @@ main{padding-block:14px 24px}
     <div class="card">
       <h2>Your car and boundary</h2>
       <div class="fields">
-        <div><label for="com">Commission (%)</label><input id="com" type="number" inputmode="decimal" value="20"></div>
+        <div><label for="com">Grab's cut (%)</label><input id="com" type="number" inputmode="decimal" step="0.1" value="26.4"></div>
+        <div><label for="pkf">Pick-up fare (₱)</label><input id="pkf" type="number" inputmode="decimal" value="15"></div>
         <div><label for="kml">Fuel economy (km/L)</label><input id="kml" type="number" inputmode="decimal" step="0.1" value="8.5"></div>
         <div><label for="gas">Gas price (₱/L)</label><input id="gas" type="number" inputmode="decimal" step="0.1" value="67"></div>
         <div><label for="bnd">Daily boundary (₱)</label><input id="bnd" type="number" inputmode="decimal" value="1000"></div>
         <div class="full"><label for="goal">Take-home goal (₱)</label><input id="goal" type="number" inputmode="decimal" value="1000"></div>
       </div>
-      <p class="note">Commission comes off the fare minus the pick-up fare, since LTFRB bars Grab from taking a cut of the pick-up fare. Set it to what your receipts show.</p>
+      <p class="note">From your own trip history: Grab kept 26.4% of the fare minus the pick-up fare on almost every trip, and the pick-up fare was a flat ₱15.</p>
     </div>
     <p class="note">Rates: LTFRB TNVS fare matrix since 28 Sep 2026 and the fixed pick-up fare under MC 2026-059. Surge is capped at 2× the distance and time charges. Everything is saved in this browser only.</p>
   </section>
@@ -240,8 +245,8 @@ main{padding-block:14px 24px}
 {
 const R={hatch:{b:55,k:13,m:2,p:[24,48,72,96,120]},sedan:{b:65,k:15,m:2,p:[26,52,78,104,130]},suv:{b:75,k:18,m:2,p:[29,58,87,116,145]},prem:{b:165,k:36,m:4,p:[58,116,173,231,289]}};
 const $=id=>document.getElementById(id);
-const ids=['veh','fare','km','min','pkm','pmin','ekm','com','kml','gas','bnd','goal'];
-const keep=['veh','com','kml','gas','bnd','goal'];
+const ids=['pkf','veh','fare','km','min','pkm','pmin','ekm','com','kml','gas','bnd','goal'];
+const keep=['pkf','veh','com','kml','gas','bnd','goal'];
 const peso=n=>(n<0?'−':'')+'₱'+Math.abs(Math.round(n)).toLocaleString('en-PH');
 const pad=n=>String(n).padStart(2,'0');
 const nowLocal=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -250,7 +255,8 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(e){return d}};
 const n=id=>parseFloat($(id).value)||0;
 
-const set=load('gfc-set',{});keep.forEach(k=>{if(set[k]!=null)$(k).value=set[k]});
+const set=load('gfc-set',{});try{if(!localStorage.getItem('gfc-mig1')){if(set.com=='20')delete set.com;localStorage.setItem('gfc-mig1','1')}}catch(e){}
+keep.forEach(k=>{if(set[k]!=null)$(k).value=set[k]});
 let log=load('gfc-log',[]);
 let whenManual=false;
 const tickNow=()=>{if(whenManual)return;const v=nowLocal();if($('when').value!==v){const was=isRushAt($('when').value);$('when').value=v;if(was!==isRushAt(v))drawRoutes()}};
@@ -269,7 +275,7 @@ const isRush=()=>{const v=$('when').value,h=v?new Date(v).getHours():new Date().
 
 function calc(){
   const r=R[$('veh').value],km=n('km'),mn=n('min'),pkm=n('pkm'),fare=n('fare');
-  const pick=pkm>0?r.p[Math.min(5,Math.ceil(pkm))-1]:0;
+  const pick=n('pkf');
   const dt=km*r.k+mn*r.m,lo=r.b+dt+pick,hi=r.b+dt*2+pick;
   const surge=dt>0?(fare-r.b-pick)/dt:0;
   const comm=Math.max(0,fare-pick)*n('com')/100;
@@ -301,6 +307,7 @@ function render(){
 
 function drawRoutes(){
   const r=R[$('veh').value],rush=isRush();
+  const sr=routes[sel];$('selr').hidden=!sr;if(sr)$('selr').innerHTML=`<span>Route</span><b>${esc(dirName(sr))}</b><em>${sr[2]} km · ${rush?sr[4]:sr[3]} min ${rush?'rush hour':'off-peak'}</em><button type="button" class="ib" id="selx" aria-label="Clear route">✕</button>`;
   $('chips').innerHTML=routes.map((x,i)=>`<button type="button" class="chip${i==sel?' on':''}" data-c="${i}">${esc(dirName(x))}</button>`).join('');
   $('routes').innerHTML=routes.length?routes.map((x,i)=>{
     const lo=m=>r.b+x[2]*r.k+m*r.m,hi=m=>r.b+(x[2]*r.k+m*r.m)*2,nm=rush?x[4]:x[3],om=rush?x[3]:x[4];
@@ -349,6 +356,7 @@ $('routes').addEventListener('click',e=>{
 });
 $('routes').addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('.rt')){e.preventDefault();e.target.click()}});
 $('chips').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){loadRoute(+c.dataset.c);focusFare()}});
+$('selr').addEventListener('click',e=>{if(e.target.closest('#selx')){sel=-1;drawRoutes()}});
 
 function drawLog(){
   const net=log.reduce((a,x)=>a+x.net,0),mins=log.reduce((a,x)=>a+x.mins,0);

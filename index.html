@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Grab fare checker</title>
+<title>GrabCal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#06222e">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GrabCal">
 <meta name="claude:search" content="A ride-hailing driver's fare checker for Philippine TNVS trips. Enter a booking's distance, time, pick-up distance and quoted fare to see the implied surge multiplier, whether the fare is within the regulated range, and what the driver keeps after commission and fuel. Saved favourite routes, one tappable card per pair of places with buttons to switch direction, edit or delete, plus a form to add routes, and a collapsible fare matrix box on the right, show their no-surge fare and 2x cap for late night and rush hour, and load into the checker with one tap. A day log tracks bookings against a daily boundary and take-home goal, like a driver earnings calculator.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -313,5 +319,6 @@ render();
 }
 </script>
 
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>

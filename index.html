@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A ride-hailing driver's fare checker for Philippine TNVS trips. Pick a saved route or type a booking's quoted fare, distance and time to see the surge applied, whether the fare is fair under the LTFRB matrix, and what the driver keeps after commission and gas. Tabs for Check, Routes and Today, with a day log against a daily boundary and a fare matrix drop-down, like a driver earnings calculator app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#06222e">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,14 +15,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e6f4f9,#06222e);--ink:light-dark(#06222e,#e6f4f9);--card:light-dark(#fff,#0c3242);--line:light-dark(#c4e1ea,#1d4b5d);--mute:light-dark(#46697a,#8fb6c4);--hot:#ff2e7e;--ok:light-dark(#0b7a55,#4fd6a4);--bad:light-dark(#c4123f,#ff6b97);--bar:#06222e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0e0f12;--ink:#f1f2f4;--card:#191b20;--line:#2a2d35;--mute:#9aa0ab;--hot:#c6f432;--on:#111;--ok:#7bd88f;--bad:#ff5c7a;--bar:#000}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.d{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.1;margin:0}
 h2{font-size:20px;margin-bottom:10px}
-button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--hot);color:#fff;cursor:pointer}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--hot);color:var(--on);cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button:focus-visible,input:focus,select:focus,.rt:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
 label{display:block;font-size:13px;color:var(--mute);font-weight:600}
@@ -35,12 +34,12 @@ input,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;min-height:
 .neg{color:var(--bad)}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:30;background:var(--bar);color:#e6f4f9;padding-top:env(safe-area-inset-top,0px)}
+.top{position:sticky;top:0;z-index:30;background:var(--bar);color:var(--ink);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
 .top .wrap{display:flex;align-items:center;gap:10px;height:56px}
 .top h1{font-size:20px;flex:1;display:flex;align-items:center;gap:8px}
 .top h1 svg{width:30px;height:30px;border-radius:8px}
-.top button{min-height:38px;padding:0 14px;border-radius:99px;background:#16404f;color:#e6f4f9;font-size:14px}
-.top button[aria-expanded=true]{background:var(--hot)}
+.top button{min-height:38px;padding:0 14px;border-radius:99px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:14px}
+.top button[aria-expanded=true]{background:var(--hot);color:var(--on);border-color:var(--hot)}
 .cab{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(100% + 6px);width:min(300px,calc(100vw - 32px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 14px 40px rgba(6,34,46,.3)}
 .cab .rows div{padding:5px 0}
 .pk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;margin-top:6px}
@@ -80,22 +79,19 @@ main{padding-block:14px 24px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* result */
-.res{border-radius:16px;padding:16px;background:#06222e;color:#e6f4f9}
-:root:not([data-theme=light]) .res{background:#0c3242}
-@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .res{background:#06222e}}
-:root[data-theme=dark] .res{background:#0c3242;border:1px solid #1d4b5d}
+.res{border-radius:16px;padding:16px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .res .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.tag{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:600;font-size:14px;background:#16a372;color:#fff}
-.res.bad .tag{background:var(--hot)}
+.tag{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px;background:var(--hot);color:var(--on)}
+.res.bad .tag{background:var(--bad);color:#fff}.res.bad{border-color:var(--bad)}
 .rng{font-size:13px;opacity:.85}
 .res .big{font:700 44px/1 "Space Grotesk",sans-serif;margin:12px 0 4px}
 .res .big small{font-size:20px;font-weight:500;opacity:.8}
 .res .msg{font-size:14px;opacity:.85;margin:0}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.trio div{background:rgba(255,255,255,.08);border-radius:12px;padding:10px}
+.trio div{background:var(--bg);border-radius:12px;padding:10px}
 .trio b{display:block;font:700 22px "Space Grotesk",sans-serif}
 .trio span{font-size:12px;opacity:.8}
-.trio div:first-child b{color:#ff7aa8}
+.trio div:first-child b{color:var(--hot)}
 
 /* booking inputs */
 .fare input{font:700 28px "Space Grotesk",sans-serif;min-height:58px}
@@ -342,7 +338,7 @@ function drawLog(){
   const toB=Math.max(0,Math.min(net,b)),toG=Math.max(0,Math.min(net-b,g));
   $('prog').innerHTML=`<h2>Today vs your boundary</h2><div class="d">${peso(net)} <small>of ${peso(need)}</small></div>
   <div class="bar"><i class="b" style="width:${need?toB/need*100:0}%"></i><i class="g" style="width:${need?toG/need*100:0}%"></i></div>
-  <p class="note" style="margin:0">Green covers the ${peso(b)} boundary, pink is your take-home.</p>
+  <p class="note" style="margin:0">Green covers the ${peso(b)} boundary, lime is your take-home.</p>
   <div class="duo"><div><b>${left>0?peso(left):'Done'}</b><span>${left>0?'still to go':'goal reached'}</span></div><div><b>${mins?peso(net/(mins/60)):'—'}</b><span>per hour, ${log.length} booking${log.length==1?'':'s'}</span></div></div>`;
   $('log').innerHTML=log.length?log.slice().reverse().map((x,j)=>{const i=log.length-1-j;return `<li><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · ${peso(x.fare)} · ${x.s}×</span></div><div class="r"><b>${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-i="${i}" aria-label="Remove booking">✕</button></li>`}).join(''):'<li class="empty">No bookings yet. Check one and tap “Add to today\'s log”.</li>';
 }

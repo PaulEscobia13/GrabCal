@@ -23,6 +23,10 @@ LTFRB TNVS fare matrix in effect since 28 Sep 2026:
 
 Surge is capped at 2× the distance and time charges. Pick-up fares follow LTFRB MC 2026-059 (no platform commission, none past 5 km). Check the rates against current LTFRB advisories before relying on them.
 
+## Hosting
+
+Hosted on Vercel as a static site: import this repo at vercel.com/new, keep the framework preset on "Other" with no build command, and deploy. Every push to `main` redeploys.
+
 ## Install on your phone
 
 GrabCal is a Progressive Web App. Open it in your phone's browser, then choose "Add to Home Screen" (Safari) or "Install app" (Chrome). After the first visit it works offline.

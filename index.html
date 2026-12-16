@@ -176,8 +176,9 @@ main{padding-block:14px 24px}
           <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="20"></div>
           <div><label for="pkm">To rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="1"></div>
           <div><label for="pmin">To rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="4"></div>
-          <div><label for="ekm">Empty drive after (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="2"></div>
-          <div><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
+          <div><label for="ekm">Empty after (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="2"></div>
+          <div><label for="emin">Empty after (min)</label><input id="emin" type="number" inputmode="decimal" value="6"></div>
+          <div class="full"><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
           <div class="full"><div class="wl"><label for="when">Booking time</label><span id="wstate">Live: now</span><button type="button" class="lnk" id="wnow" hidden>Back to now</button></div><input id="when" type="datetime-local"></div>
         </div>
       </form>
@@ -245,7 +246,7 @@ main{padding-block:14px 24px}
 {
 const R={hatch:{b:55,k:13,m:2,p:[24,48,72,96,120]},sedan:{b:65,k:15,m:2,p:[26,52,78,104,130]},suv:{b:75,k:18,m:2,p:[29,58,87,116,145]},prem:{b:165,k:36,m:4,p:[58,116,173,231,289]}};
 const $=id=>document.getElementById(id);
-const ids=['pkf','veh','fare','km','min','pkm','pmin','ekm','com','kml','gas','bnd','goal'];
+const ids=['emin','pkf','veh','fare','km','min','pkm','pmin','ekm','com','kml','gas','bnd','goal'];
 const keep=['pkf','veh','com','kml','gas','bnd','goal'];
 const peso=n=>(n<0?'−':'')+'₱'+Math.abs(Math.round(n)).toLocaleString('en-PH');
 const pad=n=>String(n).padStart(2,'0');
@@ -281,7 +282,7 @@ function calc(){
   const comm=Math.max(0,fare-pick)*n('com')/100;
   const totKm=pkm+km+n('ekm');
   const gas=n('kml')>0?totKm/n('kml')*n('gas'):0;
-  const net=fare-comm-gas,hrs=(mn+n('pmin'))/60;
+  const net=fare-comm-gas,hrs=(mn+n('pmin')+n('emin'))/60;
   return {r,km,mn,fare,pick,dt,lo,hi,surge,comm,gas,net,totKm,ph:hrs>0?net/hrs:0};
 }
 
@@ -319,7 +320,7 @@ function drawRoutes(){
     <div class="oth">${rush?'Off-peak':'Rush hour'}: ${peso(lo(om))} to ${peso(hi(om))}</div></div>`}).join(''):'<p class="empty">No routes yet. Tap “Add route” to save one.</p>';
 }
 
-function loadRoute(i){sel=i;const x=routes[i];$('km').value=x[2];$('min').value=isRush()?x[4]:x[3];render();drawRoutes()}
+function loadRoute(i){sel=i;const x=routes[i];$('km').value=x[2];$('min').value=isRush()?x[4]:x[3];$('fare').value=Math.round(calc().lo);render();drawRoutes()}
 function tab(t){document.body.dataset.tab=t;document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));try{localStorage.setItem('gfc-tab',t)}catch(e){};scrollTo(0,0)}
 function focusFare(){const f=$('fare');f.focus({preventScroll:true});f.select()}
 
@@ -381,7 +382,7 @@ document.addEventListener('click',e=>{if(!$('cabp').hidden&&!e.target.closest('#
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
 $('add').addEventListener('click',()=>{
   tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
-  log.push({t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')});
+  log.push({t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
   store('gfc-log',log);setManual(false);drawLog();
   const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent="Add to today's log",1500);
 });

@@ -97,6 +97,13 @@ main{padding-block:14px 24px}
 .fare input{font:700 28px "Space Grotesk",sans-serif;min-height:58px}
 .rows div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
 .rows div:last-child{border:0;font-weight:700}
+.grp{margin-top:14px}.grp:first-child{margin-top:4px}
+.gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.gh b{font:700 16px 'Space Grotesk',sans-serif}.gh span{font-size:13px;color:var(--mute)}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:15px;border-bottom:1px dashed var(--line)}
+.ln span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ln.tot{font-weight:600}.ln.cut span:last-child{color:var(--bad)}
+.ln.keep{border:0;font-weight:700;font-size:18px}.ln.keep span:last-child{color:var(--hot)}
 .addlog{width:100%;margin-top:12px}
 
 /* routes */
@@ -173,7 +180,7 @@ main{padding-block:14px 24px}
       <div class="res" id="res"></div>
       <div class="card" id="money">
         <h2>Where the money goes</h2>
-        <div class="rows" id="br"></div>
+        <div id="br"></div>
         <button type="button" class="addlog" id="add">Add to today's log</button>
       </div>
     </div>
@@ -275,8 +282,12 @@ function render(){
   $('res').innerHTML=`<div class="rtop"><span class="tag">${tag}</span><span class="rng">Fair range ${peso(c.lo)} to ${peso(c.hi)}</span></div>
   <div class="big">${s.toFixed(2)}×<small> surge</small></div><p class="msg">${msg}</p>
   <div class="trio"><div><b>${peso(c.net)}</b><span>you keep</span></div><div><b>${peso(c.ph)}</b><span>per hour</span></div><div><b>${c.net>0?Math.ceil(b/c.net):'—'}</b><span>like this for boundary</span></div></div>`;
-  const rows=[['Base fare',c.r.b],['Distance + time',c.dt],['Surge',c.fare-c.r.b-c.dt-c.pick],['Pick-up fare (all yours)',c.pick],['Grab commission',-c.comm],['Gas, '+c.totKm.toFixed(1)+' km',-c.gas],['You keep',c.net]];
-  $('br').innerHTML=rows.map(x=>`<div><span>${x[0]}</span><span class="${x[1]<0?'neg':''}">${peso(x[1])}</span></div>`).join('');
+  const r=c.r,sur=c.fare-r.b-c.dt-c.pick,pk=n('pkm'),ek=n('ekm');
+  const grp=(t,sub,rows)=>`<div class="grp"><div class="gh"><b>${t}</b><span>${sub}</span></div>${rows.map(x=>`<div class="ln${x[2]?' '+x[2]:''}"><span>${x[0]}</span><span>${x[1]}</span></div>`).join('')}</div>`;
+  $('br').innerHTML=
+   grp('1 · Pick-up','to the rider: '+pk+' km, about '+n('pmin')+' min',[['Pick-up fare (all yours, no commission)',peso(c.pick)]])+
+   grp('2 · The ride','pick-up to drop-off: '+c.km+' km, '+c.mn+' min',[['Base fare',peso(r.b)],['Distance: '+c.km+' km × '+peso(r.k),peso(c.km*r.k)],['Time: '+c.mn+' min × '+peso(r.m),peso(c.mn*r.m)],['Surge ('+s.toFixed(2)+'×)',peso(sur)]])+
+   grp('3 · Your take','',[['Passenger pays',peso(c.fare),'tot'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut'],['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],['You keep',peso(c.net),'keep']]);
   const o={};keep.forEach(k=>o[k]=$(k).value);store('gfc-set',o);
   drawLog();
 }

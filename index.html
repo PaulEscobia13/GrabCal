@@ -41,7 +41,7 @@ input,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;min-height:
 .top button{min-height:38px;padding:0 14px;border-radius:99px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:14px}
 .top button[aria-expanded=true]{background:var(--hot);color:var(--on);border-color:var(--hot)}
 .cab{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(100% + 6px);width:min(300px,calc(100vw - 32px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 14px 40px rgba(6,34,46,.3)}
-.cab .rows div{padding:5px 0}
+.cab .rows div{padding:5px 0}.cab .rows div:last-child{font-weight:400}
 .pk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;margin-top:6px}
 .pk span{background:var(--bg);border-radius:8px;padding:6px 2px}.pk b{display:block;font:700 14px "Space Grotesk",sans-serif}
 .top .wrap{position:relative}
@@ -172,7 +172,7 @@ main{padding-block:14px 24px}
     <div class="cab" id="cabp" hidden>
       <h2 id="cabt" style="font-size:18px">Sedan fare matrix</h2>
       <div class="rows" id="cabr"></div>
-      <p class="note">Pick-up fare by distance to rider (all yours, none past 5 km)</p>
+      <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
     </div>
@@ -419,7 +419,7 @@ function drawLog(){
 function drawCab(){
   const v=$('veh'),r=R[v.value];
   $('cabt').textContent=v.selectedOptions[0].textContent+' fare matrix';
-  $('cabr').innerHTML=[['Base fare',peso(r.b)],['Per km',peso(r.k)],['Per minute',peso(r.m)],['Surge cap','2× on km + min']].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+  $('cabr').innerHTML=[['Base fare',peso(r.b)],['Per km',peso(r.k)],['Per minute',peso(r.m)],['Surge cap','2× on km + min'],["Grab's cut (yours)",n('com')+'%'],['Pick-up fare (yours)',peso(n('pkf'))]].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
   $('cabk').innerHTML=r.p.map((x,i)=>`<span>${i+1} km<b>${peso(x)}</b></span>`).join('');
 }
 $('cabb').addEventListener('click',()=>{const o=$('cabp').hidden;$('cabp').hidden=!o;$('cabb').setAttribute('aria-expanded',o)});
@@ -439,6 +439,7 @@ $('f').addEventListener('submit',e=>e.preventDefault());
 ids.forEach(id=>$(id).addEventListener('input',render));
 ['km','min'].forEach(id=>$(id).addEventListener('input',()=>{if(sel>-1){sel=-1;drawRoutes()}}));
 $('veh').addEventListener('change',()=>{drawRoutes();drawCab()});
+['com','pkf'].forEach(id=>$(id).addEventListener('input',drawCab));
 $('when').addEventListener('input',()=>{setManual(true);drawRoutes()});
 $('wnow').addEventListener('click',()=>setManual(false));
 

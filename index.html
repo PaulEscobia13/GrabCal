@@ -105,6 +105,8 @@ main{padding-block:14px 24px}
 .ln.tot{font-weight:600}.ln.cut span:last-child{color:var(--bad)}
 .ln.keep{border:0;font-weight:700;font-size:18px}.ln.keep span:last-child{color:var(--hot)}
 .addlog{width:100%;margin-top:12px}
+.wl{display:flex;align-items:baseline;gap:8px}.wl label{flex:none}#wstate{font-size:12px;color:var(--hot);font-weight:600}
+.lnk{background:none;color:var(--hot);min-height:28px;padding:0;margin-left:auto;font-size:13px;text-decoration:underline}
 
 /* routes */
 .routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
@@ -172,7 +174,7 @@ main{padding-block:14px 24px}
           <div><label for="pmin">To rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="4"></div>
           <div><label for="ekm">Empty drive after (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="2"></div>
           <div><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
-          <div class="full"><label for="when">Booking time</label><input id="when" type="datetime-local"></div>
+          <div class="full"><div class="wl"><label for="when">Booking time</label><span id="wstate">Live: now</span><button type="button" class="lnk" id="wnow" hidden>Back to now</button></div><input id="when" type="datetime-local"></div>
         </div>
       </form>
     </div>
@@ -250,7 +252,12 @@ const n=id=>parseFloat($(id).value)||0;
 
 const set=load('gfc-set',{});keep.forEach(k=>{if(set[k]!=null)$(k).value=set[k]});
 let log=load('gfc-log',[]);
+let whenManual=false;
+const tickNow=()=>{if(whenManual)return;const v=nowLocal();if($('when').value!==v){const was=isRushAt($('when').value);$('when').value=v;if(was!==isRushAt(v))drawRoutes()}};
+function isRushAt(v){const h=v?new Date(v).getHours():new Date().getHours();return (h>=7&&h<10)||(h>=16&&h<20)}
+function setManual(m){whenManual=m;$('wstate').textContent=m?'Set by you':'Live: now';$('wnow').hidden=!m;if(!m){$('when').value=nowLocal();drawRoutes()}}
 $('when').value=nowLocal();
+setInterval(tickNow,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickNow()});
 
 const START=[['Better Living','Makati',13.2,20,58,0],['Better Living','BGC',14,22,58,0],['BGC','Makati',6,12,35,0],['Makati','Alabang',20,25,75,0],['Makati','Sukat',16,22,65,0]];
 let routes=load('gfc-routes2',null)||START.map(r=>r.slice()),sel=-1,editing=-1,delArm=false;
@@ -365,9 +372,9 @@ document.addEventListener('click',e=>{if(!$('cabp').hidden&&!e.target.closest('#
 
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
 $('add').addEventListener('click',()=>{
-  const c=calc(),w=$('when').value?new Date($('when').value):new Date();
+  tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
   log.push({t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')});
-  store('gfc-log',log);$('when').value=nowLocal();drawLog();
+  store('gfc-log',log);setManual(false);drawLog();
   const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent="Add to today's log",1500);
 });
 $('log').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d){log.splice(+d.dataset.i,1);store('gfc-log',log);drawLog()}});
@@ -377,7 +384,8 @@ $('f').addEventListener('submit',e=>e.preventDefault());
 ids.forEach(id=>$(id).addEventListener('input',render));
 ['km','min'].forEach(id=>$(id).addEventListener('input',()=>{if(sel>-1){sel=-1;drawRoutes()}}));
 $('veh').addEventListener('change',()=>{drawRoutes();drawCab()});
-$('when').addEventListener('input',drawRoutes);
+$('when').addEventListener('input',()=>{setManual(true);drawRoutes()});
+$('wnow').addEventListener('click',()=>setManual(false));
 
 try{const t=localStorage.getItem('gfc-tab');if(t)tab(t)}catch(e){}
 drawCab();drawRoutes();render();

@@ -220,7 +220,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 43</p>
+      <p class="note">App version 44</p>
     </div>
   </div>
 </header>
@@ -695,10 +695,10 @@ let HIST=[];
 const fmtT=iso=>{const d=new Date(iso);return d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})};
 function trRow(t,i){
   let iso,place,km,earn,kept,est=false;
-  if(t==='log'){const x=log[i];iso=x.iso;place=x.place||'Logged booking';km=+x.km||0;earn=x.gross!=null&&x.gross!==''?+x.gross:x.net+(x.gas||0);kept=x.net}
+  if(t==='log'){const x=log[i];iso=x.iso;place=x.place||'Logged booking';km=+x.km||0;earn=x.gross!=null&&x.gross!==''?+x.gross:x.net+(x.gas||0);kept=x.net;var ph=x.mins?x.net/(x.mins/60):0}
   else{const r=HIST[i];iso=r[0];place=r[1];km=+r[2]||0;earn=+r[3];kept=km&&n('kml')>0?earn-(km+3)/n('kml')*n('gas'):null;est=true}
-  const pk=km?earn/km:0;
-  return `<div class="tr" data-x="${t}:${i}" role="button" tabindex="0" aria-expanded="false"><div class="tm">${fmtT(iso)}</div><div class="pl"><b>${esc(place)}${t==='log'?'<span class="src">logged</span>':''}</b><span>${km?km+' km':'distance not shown'}${pk?` · <span class="${pk<25?'lo':''}">${peso(pk)}/km</span>`:''}</span></div><div class="am"><b>${peso(earn)}</b><span class="c-pro">${kept!=null?(est?'kept ~':'kept ')+peso(kept):''}</span></div><button type="button" class="ib" data-ed-t="${t}" data-ed-i="${i}" aria-label="Edit">✎</button></div>`;
+  const pk=km?earn/km:0,phr=t==='log'&&typeof ph!=='undefined'?ph:0;
+  return `<div class="tr" data-x="${t}:${i}" role="button" tabindex="0" aria-expanded="false"><div class="tm">${fmtT(iso)}</div><div class="pl"><b>${esc(place)}${t==='log'?'<span class="src">logged</span>':''}</b><span>${km?km+' km':'distance not shown'}${pk?` · <span class="${pk<25?'lo':''}">${peso(pk)}/km</span>`:''}${phr?` · ${peso(phr)}/hr`:''}</span></div><div class="am"><b>${peso(earn)}</b><span class="c-pro">${kept!=null?(est?'kept ~':'kept ')+peso(kept):''}</span></div><button type="button" class="ib" data-ed-t="${t}" data-ed-i="${i}" aria-label="Edit">✎</button></div>`;
 }
 function brkHtml(t,i){
   const row=(a,b,c)=>`<div class="ln${c?' '+c:''}"><span>${a}</span><span>${b}</span></div>`,gh=(t,sub)=>`<div class="gh"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div>`;

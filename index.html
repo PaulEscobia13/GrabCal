@@ -56,7 +56,13 @@ main{padding-block:14px 24px}
   .sec{display:none}
   body[data-tab=check] #sCheck,body[data-tab=routes] #sRoutes,body[data-tab=today] #sToday,body[data-tab=history] #sHistory{display:grid}
   #sCheck .colL,#sCheck .colR{display:contents}
-  #duty{order:0}#sumbox{order:0}#chips{order:1}#selr{order:2}#res{order:3}#tripbar{order:0}#f{order:4}#money{order:5}
+  #duty{order:0}#sumbox{order:0}#chips{order:1}#selr{order:2}#res{order:3}.swipe-wrap{order:3}#tripbar{order:0}#f{order:4}#money{order:5}
+  .swipe{display:flex;overflow-x:auto;overflow-y:hidden;transition:height .2s;scroll-snap-type:x mandatory;gap:12px;align-items:flex-start;scrollbar-width:none;overscroll-behavior-x:contain}.swipe::-webkit-scrollbar{display:none}
+  .swipe>*{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+  .dots{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
+  .dots button{width:8px;height:8px;min-height:0;padding:0;border-radius:4px;background:var(--line);transition:width .2s}
+  .dots button[aria-current=true]{width:22px;background:var(--hot)}
+  .dots span{font-size:12px;color:var(--mute);margin-left:6px}
   .tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
   .tabs button{background:transparent;color:var(--mute);border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
   .tabs button svg{width:22px;height:22px}
@@ -180,6 +186,7 @@ main{padding-block:14px 24px}
 .qm button[aria-pressed=true]{background:var(--hot);color:var(--on)}
 .sum{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--hot)}.sum .sh{display:flex;gap:8px;align-items:flex-start}.sum .sh>div{flex:1}.sum .sh b{display:block;font:700 19px 'Space Grotesk',sans-serif}.sum .sh span{font-size:13px;color:var(--mute)}
 .sum .trio div{background:var(--bg)}.sum .ln:nth-last-of-type(3){font-weight:700}
+@media(min-width:820px){.swipe-wrap,.swipe{display:grid;gap:12px}.dots{display:none}}
 .duty{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .duty span{flex:1;font-size:13px;color:var(--mute)}.duty b{display:block;font-size:15px;color:var(--ink)}
 .duty button{min-height:40px;padding:0 16px;flex:none}.duty button.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -203,7 +210,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 30</p>
+      <p class="note">App version 31</p>
     </div>
   </div>
 </header>
@@ -242,11 +249,16 @@ main{padding-block:14px 24px}
       </form>
     </div>
     <div class="colR">
-      <div class="res" id="res"></div>
-      <div class="card" id="money">
-        <h2>Where the money goes</h2>
-        <div id="br"></div>
-                <div class="shiftbox" id="shiftbox" hidden></div>
+      <div class="swipe-wrap">
+        <div class="swipe" id="swipe">
+          <div class="res" id="res"></div>
+          <div class="card" id="money">
+            <h2>Where the money goes</h2>
+            <div id="br"></div>
+            <div class="shiftbox" id="shiftbox" hidden></div>
+          </div>
+        </div>
+        <div class="dots" id="dots"><button type="button" data-s="0" aria-label="Show verdict" aria-current="true"></button><button type="button" data-s="1" aria-label="Show money breakdown"></button><span id="swipehint">Swipe for the breakdown</span></div>
       </div>
     </div>
   </section>
@@ -568,6 +580,11 @@ function openLog(){
   $('lsheet').hidden=false;
 }
 $('logopen').addEventListener('click',openLog);
+{const sw=$('swipe'),ds=[...document.querySelectorAll('#dots [data-s]')];
+ const cur2=()=>Math.round(sw.scrollLeft/Math.max(1,sw.clientWidth));
+ const fit=()=>{if(getComputedStyle(sw).display!=='flex'){sw.style.height='';return}const el=sw.children[cur2()];if(el)sw.style.height=el.offsetHeight+'px'};window.fitSwipe=fit;new ResizeObserver(fit).observe($('res'));new ResizeObserver(fit).observe($('money'));addEventListener('resize',fit);
+ sw.addEventListener('scroll',()=>{fit();const i=cur2();ds.forEach((d,j)=>d.setAttribute('aria-current',i===j));$('swipehint').textContent=i?'Swipe back for the verdict':'Swipe for the breakdown'},{passive:true});
+ ds.forEach(d=>d.addEventListener('click',()=>sw.scrollTo({left:+d.dataset.s*sw.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})));}
 $('l_cancel').addEventListener('click',()=>$('lsheet').hidden=true);
 $('lsheet').addEventListener('click',e=>{if(e.target.id==='lsheet')$('lsheet').hidden=true});
 $('lf').addEventListener('submit',e=>{e.preventDefault();

@@ -221,7 +221,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 50</p>
+      <p class="note">App version 51</p>
     </div>
   </div>
 </header>
@@ -603,9 +603,9 @@ function shiftBrk(I){
   return `<h2>Shift breakdown</h2>`+
    gh('Distance',totKm.toFixed(1)+' km in all')+row('Bookings (pick-up, ride, empty after)',bKm.toFixed(1)+' km')+row('Empty drives',I.eKm.toFixed(1)+' km')+row('Drive home',home.toFixed(1)+' km')+
    gh('Time',hm(on)+' on shift')+row('On bookings',hm(bMin*60000))+row('Empty drives',hm(I.eMin*60000))+row('Waiting or between',hm(Math.max(0,on-bMin*60000-I.eMin*60000)))+
-   gh('Tolls')+row('Paid back to you (on trips)',peso(tollBack))+row('You paid (empty drives)','−'+peso(tollPaid),'cut')+
-   gh('Gas',`${peso(per)}/km at ${peso(n('gas'))}/L, ${n('kml')} km/L`)+row('Bookings ('+bKm.toFixed(1)+' km)','−'+peso(bGas),'cut')+row('Empty drives ('+I.eKm.toFixed(1)+' km)','−'+peso(I.eGas),'cut')+row('Drive home ('+home.toFixed(1)+' km)','−'+peso(home*per),'cut')+row('Gas to top up ('+I.L.toFixed(1)+' L)',peso(I.gasP),'tot')+
-   gh('Money')+row('Grab paid you',peso(I.gross),'tot rev')+row('Gas (bookings and empty drives)','−'+peso(bGas+I.eGas),'cut')+row('Tolls you paid','−'+peso(tollPaid),'cut')+row('You kept',peso(I.net),'keep')+row('Boundary','−'+peso(I.b))+row('Take-home so far',peso(I.net-I.b),'keep')+
+   gh('Tolls',peso(tollBack+tollPaid)+' in all')+row('Paid back to you (on trips)',peso(tollBack))+row('You paid (empty drives)','−'+peso(tollPaid),'cut')+
+   gh('Gas',peso(bGas+I.eGas+home*per)+' in all')+row('Rate',`${peso(per)}/km · ${peso(n('gas'))}/L · ${n('kml')} km/L`)+row('Bookings ('+bKm.toFixed(1)+' km)','−'+peso(bGas),'cut')+row('Empty drives ('+I.eKm.toFixed(1)+' km)','−'+peso(I.eGas),'cut')+row('Drive home ('+home.toFixed(1)+' km)','−'+peso(home*per),'cut')+row('Gas to top up ('+I.L.toFixed(1)+' L)',peso(I.gasP),'tot')+
+   gh('Money',peso(I.net)+' kept')+row('Grab paid you',peso(I.gross),'tot rev')+row('Gas (bookings and empty drives)','−'+peso(bGas+I.eGas),'cut')+row('Tolls you paid','−'+peso(tollPaid),'cut')+row('You kept',peso(I.net),'keep')+row('Boundary','−'+peso(I.b))+row('Take-home so far',peso(I.net-I.b),'keep')+
    `<p class="note">Drive home isn't taken off "You kept" until you drive it.</p>`;
 }
 function initSwipe(sw,dots,hints,start){

@@ -221,7 +221,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 45</p>
+      <p class="note">App version 46</p>
     </div>
   </div>
 </header>
@@ -320,6 +320,7 @@ main{padding-block:14px 24px}
         <div><label for="pkf">Pick-up fare (₱)</label><input id="pkf" type="number" inputmode="decimal" value="15"></div>
         <div><label for="kml">Fuel economy (km/L)</label><input id="kml" type="number" inputmode="decimal" step="0.1" value="8.5"></div>
         <div><label for="gas">Gas price (₱/L)</label><input id="gas" type="number" inputmode="decimal" step="0.1" value="67"></div>
+        <div><label for="gpk">Gas per km (auto)</label><input id="gpk" readonly tabindex="-1" class="ro"></div>
         <div><label for="bnd">Daily boundary (₱)</label><input id="bnd" type="number" inputmode="decimal" value="1000"></div>
         <div class="full"><label for="goal">Take-home goal (₱)</label><input id="goal" type="number" inputmode="decimal" value="1000"></div>
       </div>
@@ -683,6 +684,8 @@ $('e_del').addEventListener('click',()=>{
   if(edT==='log')log.splice(edI,1),store('gfc-log',log);else HIST.splice(edI,1),store('gfc-hist',HIST);
   closeEd();drawLog();drawHist();render();
 });
+function drawGpk(){const e=$('gpk');if(e)e.value=n('kml')>0?'₱'+(n('gas')/n('kml')).toFixed(2):'—'}
+['kml','gas'].forEach(id=>$(id).addEventListener('input',drawGpk));
 function drawCab(){
   const v=$('veh'),r=R[v.value];
   $('cabt').textContent=v.selectedOptions[0].textContent+' fare matrix';
@@ -767,7 +770,7 @@ function drawHist(){
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});
 try{const t=localStorage.getItem('gfc-tab');if(t)tab(t)}catch(e){}
-drawCab();drawRoutes();render();drawTrip();
+drawCab();drawRoutes();render();drawTrip();drawGpk();
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})}</script>

@@ -95,6 +95,7 @@ main{padding-block:14px 24px}
 .res .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .tag{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px;background:var(--hot);color:var(--on)}
 .res.bad .tag{background:var(--bad);color:#fff}.res.bad{border-color:var(--bad)}
+.cloud h2{display:flex;align-items:center;gap:8px}.cb{font:600 12px Inter,sans-serif;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}.cb.on{background:var(--hot);color:var(--on);border-color:var(--hot)}.crow{display:flex;gap:8px;margin-top:8px}.crow input{margin:0;flex:1}.crow button{flex:none}.note.bad{color:var(--bad)}
 .out{display:grid;gap:14px;align-content:start}.out .res{border:0;padding:0;background:none;border-radius:0}.out.bad{border-color:var(--bad)}.out #money{border-top:1px solid var(--line);padding-top:12px}.out #money h2{margin-top:0}
 .mini{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border-radius:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500;text-align:left}.mini .tag{font-size:13px;padding:3px 10px}.mini.bad .tag{background:var(--bad);color:#fff}.mini.bad{border-color:var(--bad)}.mini b{color:var(--hot);font:700 18px 'Space Grotesk',sans-serif}.mini em{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute)}
 .rng{font-size:13px;opacity:.85}
@@ -223,7 +224,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 53</p>
+      <p class="note">App version 54</p>
     </div>
   </div>
 </header>
@@ -334,6 +335,7 @@ main{padding-block:14px 24px}
   </section>
   <section class="sec" id="sHistory">
     <h2 class="h">History</h2>
+    <div class="card cloud" id="cloud"></div>
     <div class="card hsum" id="hsum"></div>
     <div id="hlist"></div>
   </section>
@@ -378,6 +380,48 @@ main{padding-block:14px 24px}
   <button type="button" role="tab" data-t="history" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
 </nav>
 
+<script src="vendor/supabase.js"></script>
+<script>
+/* Cloud backup: every saved key is copied to Supabase (table kv, one row per key, private to the signed-in user). */
+const GC=(()=>{
+  const URL_='https://eruhogycvbmxjmfrjwjm.supabase.co',KEY='sb_publishable_c12ap0-N_lB32VE1GYQvMA_jcnOk07z';
+  const KEYS=['gfc-set','gfc-log','gfc-routes2','gfc-hist','gfc-cur','gfc-shifts','gfc-lastsum','gfc-empty','gfc-home','gfc-trip'];
+  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+  const ts=()=>{try{return JSON.parse(ls.get('gfc-ts')||'{}')}catch(e){return{}}};
+  let sb=null,user=null,dirty=new Set(),timer=null,state='off',msg='',last=+ls.get('gfc-lastsync')||0;
+  try{if(window.supabase)sb=window.supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'gfc-auth'}})}catch(e){}
+  const draw=()=>{const el=document.getElementById('cloud');if(!el)return;
+    if(!sb){el.innerHTML='<h2>Cloud backup</h2><p class="note">Can\'t reach the backup service right now. Your data is still saved on this phone.</p>';return}
+    if(!user){el.innerHTML=`<h2>Cloud backup <span class="cb off">Off</span></h2><p class="note">${state==='sent'?'Check your email and tap the sign-in link. It opens GrabCal and turns backup on.':'Sign in with your email to keep bookings, routes and settings online, so clearing Chrome won\'t lose them.'}</p><form id="cform" class="crow"><input id="cemail" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" required value="${(ls.get('gfc-email')||'').replace(/"/g,'')}"><button>${state==='sent'?'Resend':'Send link'}</button></form>${msg?`<p class="note bad">${msg}</p>`:''}`;return}
+    const t=last?new Date(last).toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}):'—';
+    el.innerHTML=`<h2>Cloud backup <span class="cb on">${state==='busy'?'Syncing…':'On'}</span></h2><p class="note">Signed in as ${user.email}. Last synced ${t}.${msg?' '+msg:''}</p><button type="button" class="ghost" id="cout">Sign out</button>`};
+  const mark=k=>{if(!KEYS.includes(k))return;const m=ts();m[k]=Date.now();ls.set('gfc-ts',JSON.stringify(m));dirty.add(k);if(user){clearTimeout(timer);timer=setTimeout(push,1500)}};
+  async function push(){if(!user||!dirty.size)return;const ks=[...dirty];dirty.clear();const m=ts();
+    const rows=ks.map(k=>({user_id:user.id,k,v:JSON.parse(ls.get(k)||'null'),updated_at:new Date(m[k]||Date.now()).toISOString()}));
+    state='busy';draw();const {error}=await sb.from('kv').upsert(rows);
+    if(error){ks.forEach(k=>dirty.add(k));state='on';msg='Not synced yet, will retry.';draw();clearTimeout(timer);timer=setTimeout(push,15000);return}
+    last=Date.now();ls.set('gfc-lastsync',String(last));state='on';msg='';draw()}
+  async function pull(){state='busy';draw();
+    const {data,error}=await sb.from('kv').select('k,v,updated_at');if(error){state='on';msg='Couldn\'t sync, will retry.';draw();setTimeout(pull,20000);return}
+    const m=ts(),first=ls.get('gfc-syncuid')!==user.id,remote={};data.forEach(r=>remote[r.k]=r);let changed=false;
+    KEYS.forEach(k=>{const r=remote[k],lt=m[k]||0,rt=r?Date.parse(r.updated_at):0,loc=ls.get(k);
+      if(r&&(first||rt>lt)){const nv=r.v==null?null:JSON.stringify(r.v);if(nv!==loc){ls.set(k,nv);changed=true}m[k]=rt}
+      else if(loc!=null&&(!r||lt>rt)){dirty.add(k);if(!m[k])m[k]=Date.now()}});
+    ls.set('gfc-ts',JSON.stringify(m));ls.set('gfc-syncuid',user.id);
+    if(changed){try{sessionStorage.setItem('gfc-pulled','1')}catch(e){}location.reload();return}
+    last=Date.now();ls.set('gfc-lastsync',String(last));state='on';draw();push()}
+  function start(){draw();if(!sb)return;
+    sb.auth.onAuthStateChange((ev,s)=>{const u=s&&s.user||null;const was=user&&user.id;user=u;
+      if(u&&was!==u.id){if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname);pull()}else if(!u){state='off';draw()}});
+    document.addEventListener('submit',async e=>{if(e.target.id!=='cform')return;e.preventDefault();const em=document.getElementById('cemail').value.trim();ls.set('gfc-email',em);msg='';
+      const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
+      if(error){msg=/rate|seconds/i.test(error.message)?'Too many emails just now. Wait a minute and try again.':error.message}else state='sent';draw()});
+    document.addEventListener('click',async e=>{if(e.target.id!=='cout')return;await sb.auth.signOut();user=null;state='off';draw()});
+    addEventListener('online',()=>{if(user){dirty.size?push():pull()}});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&user&&dirty.size)push()})}
+  return {mark,start,draw};
+})();
+</script>
 <script>
 {
 const R={hatch:{b:55,k:13,m:2,p:[24,48,72,96,120]},sedan:{b:65,k:15,m:2,p:[26,52,78,104,130]},suv:{b:75,k:18,m:2,p:[29,58,87,116,145]},prem:{b:165,k:36,m:4,p:[58,116,173,231,289]}};
@@ -388,7 +432,7 @@ const peso=n=>(n<0?'−':'')+'₱'+Math.abs(Math.round(n)).toLocaleString('en-PH
 const pad=n=>String(n).padStart(2,'0');
 const nowLocal=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const store=(k,v)=>{let ch=true;try{const j=JSON.stringify(v);ch=localStorage.getItem(k)!==j;localStorage.setItem(k,j)}catch(e){}if(ch)GC.mark(k)};
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(e){return d}};
 const n=id=>parseFloat($(id).value)||0;
 
@@ -783,7 +827,7 @@ function drawHist(){
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});
 try{const t=localStorage.getItem('gfc-tab');if(t)tab(t)}catch(e){}
-drawCab();drawRoutes();render();drawTrip();drawGpk();
+drawCab();drawRoutes();render();drawTrip();drawGpk();GC.start();
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})}</script>

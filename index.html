@@ -214,7 +214,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 39</p>
+      <p class="note">App version 40</p>
     </div>
   </div>
 </header>
@@ -290,6 +290,11 @@ main{padding-block:14px 24px}
   <section class="sec" id="sToday">
     <h2 class="h">Today</h2>
     <div class="card prog" id="prog"></div>
+    <div class="card">
+      <div class="hrow"><h2>Bookings this shift</h2><button type="button" class="ghost" id="addbk">+ Add booking</button></div>
+      <ul class="log" id="log"></ul>
+      <div class="btns"><button type="button" class="ghost" id="clr">Clear log</button></div>
+    </div>
     <div class="card" id="emptycard">
       <h2>Empty drives</h2>
       <p class="note" style="margin:-4px 0 10px">Unpaid driving, like heading back from Silang. Its gas and tolls come off this shift.</p>
@@ -301,11 +306,6 @@ main{padding-block:14px 24px}
       </div>
       <button type="button" class="addlog" id="eadd">Add empty drive</button>
       <ul class="log" id="elist" style="margin-top:10px"></ul>
-    </div>
-    <div class="card">
-      <div class="hrow"><h2>Bookings this shift</h2><button type="button" class="ghost" id="addbk">+ Add booking</button></div>
-      <ul class="log" id="log"></ul>
-      <div class="btns"><button type="button" class="ghost" id="clr">Clear log</button></div>
     </div>
     <div class="card">
       <h2>Your car and boundary</h2>

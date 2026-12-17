@@ -188,6 +188,8 @@ main{padding-block:14px 24px}
 .sum .trio div{background:var(--bg)}.sum .ln:nth-last-of-type(3){font-weight:700}
 @media(min-width:820px){.swipe-wrap,.swipe{display:grid;gap:12px}.dots{display:none}}
 .etot{justify-content:space-between;font-size:14px;color:var(--mute)}.etot b{font-family:'Space Grotesk',sans-serif}
+.tr[data-x]{cursor:pointer}.tr[aria-expanded=true]{border-bottom:0}
+.brk{margin:0 0 8px;padding:6px 12px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.brk .gh{margin-top:8px}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.hrow h2{margin:0}.hrow button{min-height:40px;padding:0 12px;font-size:14px}
 .duty{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .duty span{flex:1;font-size:13px;color:var(--mute)}.duty b{display:block;font-size:15px;color:var(--ink)}
@@ -212,7 +214,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 35</p>
+      <p class="note">App version 36</p>
     </div>
   </div>
 </header>
@@ -687,6 +689,29 @@ $('wnow').addEventListener('click',()=>setManual(false));
 
 
 let HIST=[];
+function brkHtml(t,i){
+  const row=(a,b,c)=>`<div class="ln${c?' '+c:''}"><span>${a}</span><span>${b}</span></div>`,gh=(t,sub)=>`<div class="gh"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div>`;
+  if(t==='log'){const x=log[i];if(!x)return '';const pf=+x.fare||0,gross=x.gross!=null?x.gross:x.net+(x.gas||0),cut=Math.max(0,pf-gross),pm=x.tS&&x.tP?Math.round((x.tP-x.tS)/60000):null,rm=x.rmin??null;
+    let h='';
+    if(x.tS)h+=gh('Timeline')+row('Accepted',clock(x.tS))+(x.tP?row('Passenger in',clock(x.tP)):'')+(x.tE?row('Dropped off',clock(x.tE)):'');
+    h+=gh('1 · Pick-up',pm!=null?pm+' min':'')+row('Pick-up fare',peso(n('pkf')));
+    h+=gh('2 · The ride',[x.km?x.km+' km':'',rm!=null&&rm!==''?rm+' min':''].filter(Boolean).join(', '))+row('Surge',x.s&&x.s!=='—'?x.s+'×':'—');
+    h+=gh('3 · Your take')+row('Passenger paid',peso(pf))+row("Grab's cut",'−'+peso(cut),'cut')+row('Grab paid you',peso(gross),'tot')+(x.toll?row('Toll (paid back to you)',peso(x.toll)):'')+(x.etoll?row('Toll on empty drive','−'+peso(x.etoll),'cut'):'')+row('Gas'+(x.dk?' ('+(+x.dk).toFixed(1)+' km)':''),'−'+peso(x.gas||0),'cut')+row('You kept',peso(x.net),'keep');
+    if(x.mins)h+=row('Per hour',peso(x.net/(x.mins/60)));
+    return h}
+  const r=HIST[i];if(!r)return '';const gasE=r[2]&&n('kml')>0?(r[2]+3)/n('kml')*n('gas'):null;
+  let h=gh('Imported from your Grab history');
+  if(r[4]!=null)h+=row('Passenger paid',peso(r[4]));
+  if(r[5]!=null)h+=row("Grab's fee",'−'+peso(r[5]),'cut')+row("Grab's cut",r[4]?((r[5]/(r[4]-15))*100).toFixed(1)+'%':'—');
+  h+=row('Grab paid you',peso(r[3]),'tot');
+  if(r[2])h+=row('Per km',peso(r[3]/r[2]))+row('Gas, estimated ('+(r[2]+3).toFixed(1)+' km)','−'+peso(gasE),'cut')+row('You kept, estimated',peso(r[3]-gasE),'keep');
+  else h+=`<p class="note">Distance wasn't readable, so gas can't be worked out.</p>`;
+  return h;
+}
+document.addEventListener('click',e=>{const tr=e.target.closest('.tr[data-x]');if(!tr||e.target.closest('[data-ed-t]'))return;const nx=tr.nextElementSibling;
+  if(nx&&nx.classList.contains('brk')){nx.remove();tr.setAttribute('aria-expanded','false');return}
+  const [t,i]=tr.dataset.x.split(':');tr.insertAdjacentHTML('afterend',`<div class="brk">${brkHtml(t,+i)}</div>`);tr.setAttribute('aria-expanded','true')});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.tr[data-x]')){e.preventDefault();e.target.click()}});
 function drawHist(){
   const own=log.map((x,i)=>[x.iso,x.place||'Logged booking',x.km,Math.round(x.gross!=null?x.gross:x.net),x.fare,null,1,i]).filter(r=>r[0]);
   const all=HIST.map((r,i)=>r.slice(0,6).concat(0,i)).concat(own).sort((a,b)=>b[0].localeCompare(a[0]));
@@ -701,7 +726,7 @@ function drawHist(){
     return `<div class="mon"><div class="mh"><b>${mn.toLocaleDateString('en-PH',{month:'long',year:'numeric'})}</b><span>${mt.length} trips · ${peso(mt.reduce((a,r)=>a+r[3],0))}</span></div>`+
     Object.keys(ds).sort().reverse().map(d=>{const rs=ds[d],dd=new Date(d+'T12:00');
       return `<div class="day"><div class="dh"><div><b>${dd.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b> <span>· ${rs.length} trip${rs.length>1?'s':''}</span></div><em>${peso(rs.reduce((a,r)=>a+r[3],0))}</em></div>`+
-      rs.map(r=>{const pk=r[2]?r[3]/r[2]:0;return `<div class="tr"><div class="tm">${fmtT(r[0])}</div><div class="pl"><b>${esc(r[1])}${r[6]?'<span class="src">logged</span>':''}</b><span>${r[2]?r[2]+' km':'distance not shown'}${r[5]!=null?' · Grab took '+peso(r[5]):''}</span></div><button type="button" class="ib" data-ed-t="${r[6]?'log':'hist'}" data-ed-i="${r[7]}" aria-label="Edit trip">✎</button><div class="am"><b>${peso(r[3])}</b><span class="${pk&&pk<25?'lo':''}">${pk?peso(pk)+'/km':''}</span></div></div>`}).join('')+`</div>`}).join('')+`</div>`}).join('');
+      rs.map(r=>{const pk=r[2]?r[3]/r[2]:0;return `<div class="tr" data-x="${r[6]?'log':'hist'}:${r[7]}" role="button" tabindex="0" aria-expanded="false"><div class="tm">${fmtT(r[0])}</div><div class="pl"><b>${esc(r[1])}${r[6]?'<span class="src">logged</span>':''}</b><span>${r[2]?r[2]+' km':'distance not shown'}${r[5]!=null?' · Grab took '+peso(r[5]):''}</span></div><button type="button" class="ib" data-ed-t="${r[6]?'log':'hist'}" data-ed-i="${r[7]}" aria-label="Edit trip">✎</button><div class="am"><b>${peso(r[3])}</b><span class="${pk&&pk<25?'lo':''}">${pk?peso(pk)+'/km':''}</span></div></div>`}).join('')+`</div>`}).join('')+`</div>`}).join('');
 }
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});

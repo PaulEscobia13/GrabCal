@@ -56,7 +56,7 @@ main{padding-block:14px 24px}
   .sec{display:none}
   body[data-tab=check] #sCheck,body[data-tab=routes] #sRoutes,body[data-tab=today] #sToday,body[data-tab=history] #sHistory{display:grid}
   #sCheck .colL,#sCheck .colR{display:contents}
-  #duty{order:0}#chips{order:1}#selr{order:2}#res{order:3}#tripbar{order:0}#f{order:4}#money{order:5}
+  #duty{order:0}#sumbox{order:0}#chips{order:1}#selr{order:2}#res{order:3}#tripbar{order:0}#f{order:4}#money{order:5}
   .tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
   .tabs button{background:transparent;color:var(--mute);border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
   .tabs button svg{width:22px;height:22px}
@@ -173,6 +173,8 @@ main{padding-block:14px 24px}
 .qm{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-bottom:10px}
 .qm button{min-height:38px;background:transparent;color:var(--mute);font-size:14px;border-radius:9px}
 .qm button[aria-pressed=true]{background:var(--hot);color:var(--on)}
+.sum{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--hot)}.sum .sh{display:flex;gap:8px;align-items:flex-start}.sum .sh>div{flex:1}.sum .sh b{display:block;font:700 19px 'Space Grotesk',sans-serif}.sum .sh span{font-size:13px;color:var(--mute)}
+.sum .trio div{background:var(--bg)}.sum .ln:nth-last-of-type(3){font-weight:700}
 .duty{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .duty span{flex:1;font-size:13px;color:var(--mute)}.duty b{display:block;font-size:15px;color:var(--ink)}
 .duty button{min-height:40px;padding:0 16px;flex:none}.duty button.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -206,6 +208,7 @@ main{padding-block:14px 24px}
     <h2 class="h">Check a booking</h2>
     <div class="colL">
       <div id="duty"></div>
+      <div id="sumbox" hidden></div>
       <div class="chips" id="chips" aria-label="Quick routes"></div>
       <div class="selr" id="selr" hidden></div>
       <form class="card" id="f">
@@ -485,15 +488,22 @@ function dutyHtml(){
   if(!cur)return `<div class="duty"><span><b>Off shift</b> Log in when you start driving.</span><button type="button" data-duty="in">Log in</button></div>`;
   return `<div class="duty on"><i></i><span><b>On shift</b> since ${clock(cur.in)} · ${hm(Date.now()-cur.in)}</span><button type="button" class="ghost" data-duty="out">Log out</button></div>`;
 }
-function logIn(t){cur={in:t||Date.now()};store('gfc-cur',cur);drawLog()}
+function logIn(t){store('gfc-lastsum',null);cur={in:t||Date.now()};store('gfc-cur',cur);drawLog()}
 function logOut(){
   const I=shiftInfo(),out=Date.now(),sh=load('gfc-shifts',[]);
-  sh.push({in:cur.in,out,net:Math.round(I.net),n:I.S.length,km:+I.dk.toFixed(1),gas:Math.round(I.gasP)});
-  store('gfc-shifts',sh);cur=null;store('gfc-cur',null);drawLog();
+  const rec={in:cur.in,out,net:Math.round(I.net),n:I.S.length,km:+I.dk.toFixed(1),gas:Math.round(I.gasP),toll:Math.round(I.toll),gross:Math.round(I.gross)};sh.push(rec);
+  store('gfc-shifts',sh);store('gfc-lastsum',rec);cur=null;store('gfc-cur',null);drawLog();
+}
+function sumHtml(x){
+  const h=(x.out-x.in)/3.6e6,need=n('bnd')+n('goal');
+  const rows=[['Grab paid you',peso(x.gross??x.net)],['Tolls paid back to you',peso(x.toll||0)],['Gas used ('+x.km+' km)','−'+peso(x.gas)],['You kept',peso(x.net)],['Boundary',peso(n('bnd'))],['Take-home after boundary',peso(x.net-n('bnd'))]];
+  return `<div class="sum"><div class="sh"><div><b>Shift summary</b><span>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})} · ${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)}</span></div><button type="button" class="ib" id="sumx" aria-label="Close summary">✕</button></div>
+  <div class="trio"><div><b>${x.n}</b><span>bookings</span></div><div><b>${h>0?peso(x.net/h):'—'}</b><span>per hour</span></div><div><b>${x.net>=need?'Hit':peso(need-x.net)}</b><span>${x.net>=need?'goal reached':'short of goal'}</span></div></div>
+  ${rows.map(r=>`<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}<p class="note">Fill up about ${peso(x.gas)} of gas for this shift.</p></div>`;
 }
 function drawShifts(){
   const sh=load('gfc-shifts',[]).slice().reverse();
-  $('shifts').innerHTML=sh.length?sh.map(x=>{const h=(x.out-x.in)/3.6e6;return `<li><div class="l"><b>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b><span>${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)} · ${x.n} booking${x.n==1?'':'s'} · gas ${peso(x.gas)}</span></div><div class="r"><b>${peso(x.net)}</b><span>${h>0?peso(x.net/h)+'/hr':''}</span></div></li>`}).join(''):'<li class="empty">No finished shifts yet. Log in when you start and log out when you head home.</li>';
+  $('shifts').innerHTML=sh.length?sh.map(x=>{const h=(x.out-x.in)/3.6e6;return `<li><div class="l"><b>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b><span>${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)} · ${x.n} booking${x.n==1?'':'s'} · gas ${peso(x.gas)}${x.toll?' · tolls '+peso(x.toll):''}</span></div><div class="r"><b>${peso(x.net)}</b><span>${h>0?peso(x.net/h)+'/hr':''}</span></div></li>`}).join(''):'<li class="empty">No finished shifts yet. Log in when you start and log out when you head home.</li>';
 }
 function shiftLog(){const st=shiftStart();return log.map((x,i)=>Object.assign({i},x)).filter(x=>x.iso&&new Date(x.iso).getTime()>=st)}
 function typicalNet(){const H=(typeof HIST!=='undefined'?HIST:[]).filter(r=>r[2]&&r[3]);if(!H.length)return 350;const e=median(H.map(r=>r[3])),k=median(H.map(r=>r[2]));return e-(n('kml')>0?(k+3)/n('kml')*n('gas'):0)}
@@ -503,19 +513,22 @@ function shiftInfo(){
   const bk=left>0&&per>0?Math.ceil(left/per):0;
   let cyc=60;if(S.length>=2){const t0=new Date(S[0].iso).getTime(),t1=new Date(S[S.length-1].iso).getTime();if(t1>t0)cyc=(t1-t0)/60000/(S.length-1)}
   const dk=S.reduce((a,x)=>a+(x.dk!=null?x.dk:(x.km||0)+3),0)+(+load('gfc-home',0)||0),L=n('kml')>0?dk/n('kml'):0;
-  return {S,net,b,g,need,left,per,bk,hrs:bk*cyc/60,cyc,fromData:S.length>0,dk,L,gasP:L*n('gas')};
+  const toll=S.reduce((a,x)=>a+(+x.toll||0),0),gross=S.reduce((a,x)=>a+(x.gross!=null?x.gross:x.net+(x.gas||0)),0),gasUsed=S.reduce((a,x)=>a+(x.gas||0),0);
+  return {S,net,b,g,need,left,per,bk,hrs:bk*cyc/60,cyc,fromData:S.length>0,dk,L,gasP:L*n('gas'),toll,gross,gasUsed};
 }
 function shiftHtml(I,short){
   const toB=Math.max(0,Math.min(I.net,I.b)),toG=Math.max(0,Math.min(I.net-I.b,I.g));
   const h=I.hrs<1?Math.max(1,Math.round(I.hrs*60))+' min':(Math.round(I.hrs*2)/2)+' h';
   const next=I.left>0?`<div class="next"><b>${I.bk} more booking${I.bk==1?'':'s'}</b><span>to hit ${peso(I.need)}, about ${h} at your ${I.fromData?'pace tonight':'usual pace'} (${peso(I.per)} kept per booking${I.S.length>=2?', one every '+Math.round(I.cyc)+' min':''})</span></div>`:`<div class="next done"><b>Goal reached</b><span>${peso(I.net-I.need)} over your ${peso(I.need)} target. Anything more is extra.</span></div>`;
+  const tl=I.toll?`<p class="note" style="margin:6px 0 0">Tolls so far: ${peso(I.toll)} (paid back to you)</p>`:'';
   return `${short?'':'<h2>This shift</h2>'}<div class="d">${peso(I.net)} <small>of ${peso(I.need)} · ${I.S.length} booking${I.S.length==1?'':'s'}</small></div>
   <div class="bar"><i class="b" style="width:${I.need?toB/I.need*100:0}%"></i><i class="g" style="width:${I.need?toG/I.need*100:0}%"></i></div>
-  ${I.net<I.b?`<p class="note" style="margin:0">${peso(I.b-I.net)} left for the boundary, then ${peso(I.g)} for you.</p>`:I.left>0?`<p class="note" style="margin:0">Boundary covered. ${peso(I.left)} left to your take-home goal.</p>`:''}${next}`;
+  ${I.net<I.b?`<p class="note" style="margin:0">${peso(I.b-I.net)} left for the boundary, then ${peso(I.g)} for you.</p>`:I.left>0?`<p class="note" style="margin:0">Boundary covered. ${peso(I.left)} left to your take-home goal.</p>`:''}${next}${tl}`;
 }
 function drawLog(){
   const I=shiftInfo();
   $('duty').innerHTML=dutyHtml();drawShifts();
+  const ls=!cur&&load('gfc-lastsum',null);$('sumbox').hidden=!ls;if(ls)$('sumbox').innerHTML=sumHtml(ls);
   if(!cur){$('prog').innerHTML=dutyHtml()+'<p class="note">Your progress, bookings left and gas to top up show here once you log in.</p>';$('shiftbox').hidden=true;$('log').innerHTML='<li class="empty">Not on shift.</li>';return}
   $('prog').innerHTML=dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div>`;
   $('shiftbox').hidden=!I.S.length;if(I.S.length)$('shiftbox').innerHTML=shiftHtml(I,true);
@@ -561,6 +574,7 @@ $('cabb').addEventListener('click',()=>{const o=$('cabp').hidden;$('cabp').hidde
 document.addEventListener('click',e=>{if(!$('cabp').hidden&&!e.target.closest('#cabp,#cabb')){$('cabp').hidden=true;$('cabb').setAttribute('aria-expanded',false)}});
 
 $('prog').addEventListener('change',e=>{if(e.target.id==='homekm'){store('gfc-home',parseFloat(e.target.value)||0);drawLog()}});
+document.addEventListener('click',e=>{if(e.target.closest('#sumx')){store('gfc-lastsum',null);drawLog()}});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-duty]');if(!d)return;if(d.dataset.duty==='in'){logIn();return}if(d.dataset.arm){logOut()}else{d.dataset.arm=1;d.textContent='Tap again to log out';d.classList.add('arm');setTimeout(()=>{if(d.isConnected){delete d.dataset.arm;d.textContent='Log out';d.classList.remove('arm')}},3000)}});
 $('prog').addEventListener('click',e=>{if(e.target.id!=='newshift')return;const bt=e.target;if(bt.dataset.arm){store('gfc-shift',Date.now());drawLog()}else{bt.dataset.arm=1;bt.textContent='Tap again to start a new shift';setTimeout(()=>{if(bt.isConnected){delete bt.dataset.arm;bt.textContent='Start new shift'}},3000)}});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});

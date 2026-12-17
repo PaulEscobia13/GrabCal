@@ -221,7 +221,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 48</p>
+      <p class="note">App version 49</p>
     </div>
   </div>
 </header>
@@ -503,7 +503,7 @@ function drawRoutes(){
 }
 
 function loadRoute(i){sel=i;const x=routes[i];$('km').value=x[2];$('min').value=isRush()?x[4]:x[3];$('pax').value='';$('fare').value=Math.round(toDrv(calc().lo));render();drawRoutes()}
-function tab(t){document.body.dataset.tab=t;document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));try{localStorage.setItem('gfc-tab',t)}catch(e){};scrollTo(0,0)}
+function tab(t){document.body.dataset.tab=t;requestAnimationFrame(()=>document.querySelectorAll('.swipe').forEach(sw=>sw.dispatchEvent(new Event('scroll'))));document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));try{localStorage.setItem('gfc-tab',t)}catch(e){};scrollTo(0,0)}
 function focusFare(){const f=$('fare');f.focus({preventScroll:true});f.select()}
 
 const RF=['ra','rb','rkm','rln','rrh'];
@@ -611,7 +611,7 @@ function shiftBrk(I){
 function initSwipe(sw,dots,hints,start){
   if(!sw)return;const ds=[...dots.querySelectorAll('[data-s]')],hint=dots.querySelector('span');
   const idx=()=>Math.round(sw.scrollLeft/Math.max(1,sw.clientWidth));
-  const fit=()=>{if(getComputedStyle(sw).display!=='flex'){sw.style.height='';return}const el=sw.children[idx()];if(el)sw.style.height=el.offsetHeight+'px'};
+  const fit=()=>{if(getComputedStyle(sw).display!=='flex'){sw.style.height='';return}const el=sw.children[idx()];if(!el||!el.offsetHeight||!sw.offsetParent){sw.style.height='';return}sw.style.height=el.offsetHeight+'px'};
   const mark=()=>{const i=idx();ds.forEach((d,j)=>d.setAttribute('aria-current',i===j));if(hint)hint.textContent=hints[i]||''};
   sw.addEventListener('scroll',()=>{fit();mark()},{passive:true});
   ds.forEach(d=>d.addEventListener('click',()=>sw.scrollTo({left:+d.dataset.s*sw.clientWidth,behavior:'smooth'})));
@@ -639,7 +639,7 @@ function openLog(){
 $('logopen').addEventListener('click',openLog);
 {const sw=$('swipe'),ds=[...document.querySelectorAll('#dots [data-s]')];
  const cur2=()=>Math.round(sw.scrollLeft/Math.max(1,sw.clientWidth));
- const fit=()=>{if(getComputedStyle(sw).display!=='flex'){sw.style.height='';return}const el=sw.children[cur2()];if(el)sw.style.height=el.offsetHeight+'px'};window.fitSwipe=fit;new ResizeObserver(fit).observe($('res'));new ResizeObserver(fit).observe($('money'));addEventListener('resize',fit);
+ const fit=()=>{if(getComputedStyle(sw).display!=='flex'){sw.style.height='';return}const el=sw.children[cur2()];if(!el||!el.offsetHeight||!sw.offsetParent){sw.style.height='';return}sw.style.height=el.offsetHeight+'px'};window.fitSwipe=fit;new ResizeObserver(fit).observe($('res'));new ResizeObserver(fit).observe($('money'));addEventListener('resize',fit);
  sw.addEventListener('scroll',()=>{fit();const i=cur2();ds.forEach((d,j)=>d.setAttribute('aria-current',i===j));$('swipehint').textContent=i?'Swipe back for the verdict':'Swipe for the breakdown'},{passive:true});
  ds.forEach(d=>d.addEventListener('click',()=>sw.scrollTo({left:+d.dataset.s*sw.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})));}
 $('l_cancel').addEventListener('click',()=>$('lsheet').hidden=true);

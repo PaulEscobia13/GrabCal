@@ -221,7 +221,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 49</p>
+      <p class="note">App version 50</p>
     </div>
   </div>
 </header>
@@ -617,7 +617,12 @@ function initSwipe(sw,dots,hints,start){
   ds.forEach(d=>d.addEventListener('click',()=>sw.scrollTo({left:+d.dataset.s*sw.clientWidth,behavior:'smooth'})));
   if(start){sw.style.scrollBehavior='auto';sw.scrollLeft=start*sw.clientWidth}
   mark();requestAnimationFrame(fit);
+  if(window.ResizeObserver){const ro=new ResizeObserver(()=>fit());[...sw.children].forEach(c=>ro.observe(c));ro.observe(sw)}
+  setTimeout(fit,300);setTimeout(fit,1200);
 }
+function refitAll(){document.querySelectorAll('.swipe').forEach(sw=>sw.dispatchEvent(new Event('scroll')))}
+addEventListener('pageshow',()=>requestAnimationFrame(refitAll));addEventListener('resize',refitAll);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(refitAll)});
 function drawLog(){
   const I=shiftInfo();drawEmpty();$('emptycard').hidden=!cur;
   $('duty').innerHTML=dutyHtml();drawShifts();

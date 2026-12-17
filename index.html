@@ -214,7 +214,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 38</p>
+      <p class="note">App version 39</p>
     </div>
   </div>
 </header>
@@ -306,10 +306,6 @@ main{padding-block:14px 24px}
       <div class="hrow"><h2>Bookings this shift</h2><button type="button" class="ghost" id="addbk">+ Add booking</button></div>
       <ul class="log" id="log"></ul>
       <div class="btns"><button type="button" class="ghost" id="clr">Clear log</button></div>
-    </div>
-    <div class="card">
-      <h2>Past shifts</h2>
-      <ul class="log" id="shifts"></ul>
     </div>
     <div class="card">
       <h2>Your car and boundary</h2>
@@ -558,7 +554,7 @@ function sumHtml(x){
   <div class="trio"><div><b>${x.n}</b><span>bookings</span></div><div><b>${h>=0.25?peso(x.net/h):'—'}</b><span>per hour</span></div><div><b>${x.net>=need?'Hit':peso(need-x.net)}</b><span>${x.net>=need?'goal reached':'short of goal'}</span></div></div>
   ${rows.map(r=>`<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}<p class="note">Fill up about ${peso(x.gas)} of gas for this shift.</p></div>`;
 }
-function drawShifts(){
+function drawShifts(){if(!$('shifts'))return;
   const sh=load('gfc-shifts',[]).slice().reverse();
   $('shifts').innerHTML=sh.length?sh.map(x=>{const h=(x.out-x.in)/3.6e6;return `<li><div class="l"><b>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b><span>${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)} · ${x.n} booking${x.n==1?'':'s'} · gas ${peso(x.gas)}${x.toll?' · tolls '+peso(x.toll):''}</span></div><div class="r"><b>${peso(x.net)}</b><span>${h>0?peso(x.net/h)+'/hr':''}</span></div></li>`}).join(''):'<li class="empty">No finished shifts yet. Log in when you start and log out when you head home.</li>';
 }

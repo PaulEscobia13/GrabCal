@@ -26,8 +26,17 @@ jobs:
         run: |
           npm ci
           npx cap sync android
+      - name: Load the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.GRABCAL_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Add the GRABCAL_KEYSTORE_B64 and GRABCAL_KEYSTORE_PASSWORD secrets (Settings > Secrets and variables > Actions)."; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/grabcal.jks"
+          echo "GRABCAL_KEYSTORE_FILE=$RUNNER_TEMP/grabcal.jks" >> "$GITHUB_ENV"
       - name: Build APK
         working-directory: app/android
+        env:
+          GRABCAL_KEYSTORE_PASSWORD: ${{ secrets.GRABCAL_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon

@@ -18,11 +18,14 @@ android {
     }
     signingConfigs {
         debug {
-            // Same key on every build, so a new APK installs over the old one.
-            storeFile file('grabcal-debug.jks')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            // Same private key on every build (kept in a GitHub secret), so a new APK installs over the old one.
+            def ks = System.getenv("GRABCAL_KEYSTORE_FILE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("GRABCAL_KEYSTORE_PASSWORD")
+                keyAlias 'grabcal'
+                keyPassword System.getenv("GRABCAL_KEYSTORE_PASSWORD")
+            }
         }
     }
     buildTypes {

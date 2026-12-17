@@ -105,7 +105,7 @@ main{padding-block:14px 24px}
 .ln span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ln.tot{font-weight:600}.ln.cut span:last-child{color:var(--bad)}
 .ln.keep{border:0;font-weight:700;font-size:18px}.ln.keep span:last-child{color:var(--hot)}
-.addlog{width:100%;margin-top:12px}
+.addlog{width:100%;margin-top:12px}.manual span{display:block;font-size:13px;color:var(--mute);margin-top:6px}.manual .addlog{min-height:50px;font-size:17px;margin-top:4px}
 .cmp{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13px;color:var(--mute)}
 .cmp b{display:block;font-size:15px;margin-bottom:2px}.cmp span{display:block}
 .cmp.good b{color:var(--hot)}.cmp.meh b{color:#ffb020}.cmp.poor b{color:var(--bad)}.cmp.poor{border:1px solid var(--bad)}
@@ -232,9 +232,10 @@ main{padding-block:14px 24px}
           <div class="full step">4 · Empty drive after</div>
           <div><label for="ekm">Distance (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="2"></div>
           <div><label for="emin">Time (min)</label><input id="emin" type="number" inputmode="decimal" value="6"></div>
-          <div class="full step">5 · Details</div>
+          <div class="full step">5 · Details and manual log</div>
           <div class="full"><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
           <div class="full"><div class="wl"><label for="when">Booking time</label><span id="wstate">Live: now</span><button type="button" class="lnk" id="wnow" hidden>Back to now</button></div><input id="when" type="datetime-local"></div>
+          <div class="full manual"><button type="button" class="addlog" id="add">Log booking</button><span>Forgot to tap Start booking? Set the date, time and trip minutes above, then log it here.</span></div>
         </div>
       </form>
     </div>
@@ -243,8 +244,7 @@ main{padding-block:14px 24px}
       <div class="card" id="money">
         <h2>Where the money goes</h2>
         <div id="br"></div>
-        <button type="button" class="addlog" id="add">Add to today's log</button>
-        <div class="shiftbox" id="shiftbox" hidden></div>
+                <div class="shiftbox" id="shiftbox" hidden></div>
       </div>
     </div>
   </section>
@@ -542,7 +542,7 @@ function drawLog(){
   $('prog').innerHTML=dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div>`;
   $('shiftbox').hidden=!I.S.length;if(I.S.length)$('shiftbox').innerHTML=shiftHtml(I,true);
   const SL=I.S.slice().reverse();
-  $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · ${peso(x.fare)} · ${x.s}×</span></div><div class="r"><b>${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-ed-t="log" data-ed-i="${i}" aria-label="Edit booking">✎</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Check one and tap “Add to today\'s log”.</li>';
+  $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · ${peso(x.fare)} · ${x.s}×</span></div><div class="r"><b>${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-ed-t="log" data-ed-i="${i}" aria-label="Edit booking">✎</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Track one with Start booking, or use Log booking.</li>';
 }
 
 let edT=null,edI=-1,edArm=false;
@@ -592,7 +592,7 @@ $('add').addEventListener('click',()=>{
   tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
   log.push({pm:n('pmin')+n('emin'),rmin:n('min'),toll:n('toll')||0,tS:tripDone&&tripDone.s,tP:tripDone&&tripDone.p,tE:tripDone&&tripDone.e,gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
   store('gfc-log',log);$('toll').value=0;setManual(false);drawLog();drawHist();
-  const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent="Add to today's log",1500);
+  const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent='Log booking',1500);
 });
 
 let clrArm=false;

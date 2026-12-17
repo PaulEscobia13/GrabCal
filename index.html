@@ -61,7 +61,7 @@ main{padding-block:14px 24px}
   .sec{display:none}
   body[data-tab=check] #sCheck,body[data-tab=routes] #sRoutes,body[data-tab=today] #sToday,body[data-tab=history] #sHistory{display:grid}
   #sCheck .colL,#sCheck .colR{display:contents}
-  #duty{order:0}#sumbox{order:0}#chips{order:1}#selr{order:2}#res{order:3}.swipe-wrap{order:3}#tripbar{order:0}#f{order:4}#money{order:5}
+  #duty{order:0}#sumbox{order:0}#chips{order:1}#selr{order:2}#tripbar{order:0}#cwrap{order:3}
   .swipe{display:flex;overflow-x:auto;overflow-y:hidden;transition:height .2s;scroll-snap-type:x mandatory;gap:12px;align-items:flex-start;scrollbar-width:none;overscroll-behavior-x:contain}.swipe::-webkit-scrollbar{display:none}
   .swipe>*{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
   .dots{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
@@ -77,7 +77,7 @@ main{padding-block:14px 24px}
   main{display:grid;gap:28px}
   #sCheck{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:24px}
   .chips{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
-  #sCheck .colR{position:sticky;top:70px}
+  #sCheck .colL{grid-column:1;grid-row:2}#sCheck #cwrap,#sCheck #swipe{display:contents}#sCheck #f{grid-column:1;grid-row:3}#sCheck #out{grid-column:2;grid-row:2/span 2;position:sticky;top:70px;align-self:start}#cwrap .dots,#mini{display:none!important}
   .sec>.h{grid-column:1/-1}
 }
 .h{font:700 22px "Space Grotesk",sans-serif;margin:4px 0 0}
@@ -95,6 +95,8 @@ main{padding-block:14px 24px}
 .res .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .tag{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px;background:var(--hot);color:var(--on)}
 .res.bad .tag{background:var(--bad);color:#fff}.res.bad{border-color:var(--bad)}
+.out{display:grid;gap:14px;align-content:start}.out .res{border:0;padding:0;background:none;border-radius:0}.out.bad{border-color:var(--bad)}.out #money{border-top:1px solid var(--line);padding-top:12px}.out #money h2{margin-top:0}
+.mini{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border-radius:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500;text-align:left}.mini .tag{font-size:13px;padding:3px 10px}.mini.bad .tag{background:var(--bad);color:#fff}.mini.bad{border-color:var(--bad)}.mini b{color:var(--hot);font:700 18px 'Space Grotesk',sans-serif}.mini em{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute)}
 .rng{font-size:13px;opacity:.85}
 .res .big{font:700 44px/1 "Space Grotesk",sans-serif;margin:12px 0 4px}
 .res .big small{font-size:20px;font-weight:500;opacity:.8}
@@ -221,7 +223,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 51</p>
+      <p class="note">App version 52</p>
     </div>
   </div>
 </header>
@@ -235,11 +237,15 @@ main{padding-block:14px 24px}
       <div id="sumbox" hidden></div>
       <div class="chips" id="chips" aria-label="Quick routes"></div>
       <div class="selr" id="selr" hidden></div>
+    </div>
+    <div class="swipe-wrap" id="cwrap">
+      <div class="swipe" id="swipe">
       <form class="card" id="f">
         <div class="fields">
           <div class="full step">1 · Quote</div>
           <div class="full fare" data-m="drv"><div class="qm" hidden><button type="button" data-q="drv">Driver earnings</button><button type="button" data-q="pax">Passenger fare</button></div><label for="fare" id="farelbl">Driver earnings quoted (₱)</label><input id="fare" type="number" inputmode="decimal" value="242"></div>
           <div class="full paxf"><label for="pax">Passenger paid in total (₱, incl. toll, from the receipt, optional)</label><input id="pax" type="number" inputmode="decimal" placeholder="Fill in after the trip"></div>
+          <button type="button" class="full mini" id="mini"></button>
           <div class="full tstep" id="tb1"></div>
           <div class="full step">2 · Pick-up</div>
           <div><label for="pkm">Distance to rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="1"></div>
@@ -260,19 +266,16 @@ main{padding-block:14px 24px}
           <div class="full manual"><button type="button" class="addlog" id="logopen">Log booking</button><button type="button" id="add" hidden></button><span>Forgot to tap Start booking? Log it here and set the time and minutes.</span></div>
         </div>
       </form>
-    </div>
-    <div class="colR">
-      <div class="swipe-wrap">
-        <div class="swipe" id="swipe">
-          <div class="res" id="res"></div>
-          <div class="card" id="money">
-            <h2>Where the money goes</h2>
-            <div id="br"></div>
-            <div class="shiftbox" id="shiftbox" hidden></div>
-          </div>
+      <div class="card out" id="out">
+        <div class="res" id="res"></div>
+        <div id="money">
+          <h2>Where the money goes</h2>
+          <div id="br"></div>
+          <div class="shiftbox" id="shiftbox" hidden></div>
         </div>
-        <div class="dots" id="dots"><button type="button" data-s="0" aria-label="Show verdict" aria-current="true"></button><button type="button" data-s="1" aria-label="Show money breakdown"></button><span id="swipehint">Swipe for the breakdown</span></div>
       </div>
+      </div>
+      <div class="dots" id="dots"><button type="button" data-s="0" aria-label="Show the quote" aria-current="true"></button><button type="button" data-s="1" aria-label="Show the result"></button><span id="swipehint">Swipe for the result</span></div>
     </div>
   </section>
 
@@ -452,7 +455,8 @@ function render(){
   else if(c.fare>c.hi+5){bad=true;tag='Over the 2× cap';msg='Higher than the legal max for this trip. Keep the receipt.'}
   else{tag='Fair';msg=c.surge<1.05?'Basically no surge.':'Legal, with surge on distance and time.'}
   const s=Math.max(0,c.surge),b=n('bnd');
-  $('res').className='res'+(bad?' bad':'');
+  $('res').className='res'+(bad?' bad':'');$('out').classList.toggle('bad',bad);$('mini').className='full mini'+(bad?' bad':'');
+  $('mini').innerHTML=`<span class="tag">${tag}</span><span>keep <b>${peso(c.net)}</b></span><em>Details →</em>`;
   $('res').innerHTML=`<div class="rtop"><span class="tag">${tag}</span><span class="rng">${qmode==='drv'?'Fair earnings <b class="c-rev">'+peso(toDrv(c.lo))+' to '+peso(toDrv(c.hi))+'</b>':'Fair fare <b class="c-pax">'+peso(c.lo)+' to '+peso(c.hi)+'</b>'}</span></div>
   <div class="big">${s.toFixed(2)}×<small> surge</small></div><p class="msg">${msg}</p>
   <div class="trio"><div><b>${peso(c.net)}</b><span>you keep</span></div><div><b>${peso(c.ph)}</b><span>per hour</span></div><div><b>${c.net>0?Math.ceil(b/c.net):'—'}</b><span>like this for boundary</span></div></div>${cmpHtml(c)}`;
@@ -644,8 +648,9 @@ function openLog(){
 $('logopen').addEventListener('click',openLog);
 {const sw=$('swipe'),ds=[...document.querySelectorAll('#dots [data-s]')];
  const cur2=()=>Math.round(sw.scrollLeft/Math.max(1,sw.clientWidth));
- const fit=()=>{if(getComputedStyle(sw).display!=='flex'){sw.style.height='';return}const el=sw.children[cur2()];if(!el||!el.offsetHeight||!sw.offsetParent){sw.style.height='';return}sw.style.height=el.offsetHeight+'px'};window.fitSwipe=fit;new ResizeObserver(fit).observe($('res'));new ResizeObserver(fit).observe($('money'));addEventListener('resize',fit);
- sw.addEventListener('scroll',()=>{fit();const i=cur2();ds.forEach((d,j)=>d.setAttribute('aria-current',i===j));$('swipehint').textContent=i?'Swipe back for the verdict':'Swipe for the breakdown'},{passive:true});
+ const fit=()=>{if(getComputedStyle(sw).display!=='flex'){sw.style.height='';return}const el=sw.children[cur2()];if(!el||!el.offsetHeight||!sw.offsetParent){sw.style.height='';return}sw.style.height=el.offsetHeight+'px'};window.fitSwipe=fit;new ResizeObserver(fit).observe($('f'));new ResizeObserver(fit).observe($('out'));addEventListener('resize',fit);let last=0;
+ sw.addEventListener('scroll',()=>{fit();const i=cur2();ds.forEach((d,j)=>d.setAttribute('aria-current',i===j));$('swipehint').textContent=i?'Swipe back to the quote':'Swipe for the result';if(i!==last){last=i;const t=$('cwrap').getBoundingClientRect().top;if(t<60)scrollBy({top:t-70})}},{passive:true});
+ $('mini').addEventListener('click',()=>sw.scrollTo({left:sw.clientWidth,behavior:'smooth'}));
  ds.forEach(d=>d.addEventListener('click',()=>sw.scrollTo({left:+d.dataset.s*sw.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})));}
 $('l_cancel').addEventListener('click',()=>$('lsheet').hidden=true);
 $('lsheet').addEventListener('click',e=>{if(e.target.id==='lsheet')$('lsheet').hidden=true});

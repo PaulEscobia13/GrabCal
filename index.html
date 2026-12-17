@@ -212,7 +212,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 34</p>
+      <p class="note">App version 35</p>
     </div>
   </div>
 </header>
@@ -243,6 +243,7 @@ main{padding-block:14px 24px}
           <div class="full step">4 · Empty drive after</div>
           <div><label for="ekm">Distance (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="2"></div>
           <div><label for="emin">Time (min)</label><input id="emin" type="number" inputmode="decimal" value="6"></div>
+          <div class="full"><label for="etoll">Toll you paid (₱, not paid back)</label><input id="etoll" type="number" inputmode="decimal" value="0"></div>
           <div class="full step">5 · Details and manual log</div>
           <div class="full"><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
           <div class="full"><div class="wl"><label for="when">Booking time</label><span id="wstate">Live: now</span><button type="button" class="lnk" id="wnow" hidden>Back to now</button></div><input id="when" type="datetime-local"></div>
@@ -371,7 +372,7 @@ main{padding-block:14px 24px}
 {
 const R={hatch:{b:55,k:13,m:2,p:[24,48,72,96,120]},sedan:{b:65,k:15,m:2,p:[26,52,78,104,130]},suv:{b:75,k:18,m:2,p:[29,58,87,116,145]},prem:{b:165,k:36,m:4,p:[58,116,173,231,289]}};
 const $=id=>document.getElementById(id);
-const ids=['emin','pkf','veh','fare','km','min','pkm','pmin','ekm','com','kml','gas','bnd','goal'];
+const ids=['etoll','emin','pkf','veh','fare','km','min','pkm','pmin','ekm','com','kml','gas','bnd','goal'];
 const keep=['pkf','veh','com','kml','gas','bnd','goal'];
 const peso=n=>(n<0?'−':'')+'₱'+Math.abs(Math.round(n)).toLocaleString('en-PH');
 const pad=n=>String(n).padStart(2,'0');
@@ -432,7 +433,7 @@ function calc(){
   const comm=Math.max(0,fare-pick)*n('com')/100;
   const totKm=pkm+km+n('ekm');
   const gas=n('kml')>0?totKm/n('kml')*n('gas'):0;
-  const net=fare-comm-gas,hrs=(mn+n('pmin')+n('emin'))/60;
+  const net=fare-comm-gas-n('etoll'),hrs=(mn+n('pmin')+n('emin'))/60;
   return {r,km,mn,fare,pick,dt,lo,hi,surge,comm,gas,net,totKm,ph:hrs>0?net/hrs:0};
 }
 
@@ -451,7 +452,7 @@ function render(){
   $('br').innerHTML=
    grp('1 · Pick-up','to the rider: '+pk+' km, about '+n('pmin')+' min',[['Pick-up fare',peso(c.pick)]])+
    grp('2 · The ride','pick-up to drop-off: '+c.km+' km, '+c.mn+' min',[['Base fare',peso(r.b)],['Distance: '+c.km+' km × '+peso(r.k),peso(c.km*r.k)],['Time: '+c.mn+' min × '+peso(r.m),peso(c.mn*r.m)],['Surge ('+s.toFixed(2)+'×)',peso(sur)]])+
-   grp('3 · Your take','',[...(qmode==='drv'?[['Grab pays you (cut already taken)',peso(c.fare-c.comm),'tot'],['Passenger paid about',peso(c.fare)]]:[['Passenger pays',peso(c.fare),'tot'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut']]),['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],...(n('toll')>0?[['Toll (paid back to you)',peso(n('toll'))]]:[]),['You keep',peso(c.net),'keep']]);
+   grp('3 · Your take','',[...(qmode==='drv'?[['Grab pays you (cut already taken)',peso(c.fare-c.comm),'tot'],['Passenger paid about',peso(c.fare)]]:[['Passenger pays',peso(c.fare),'tot'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut']]),['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],...(n('toll')>0?[['Toll (paid back to you)',peso(n('toll'))]]:[]),...(n('etoll')>0?[['Toll on empty drive','−'+peso(n('etoll')),'cut']]:[]),['You keep',peso(c.net),'keep']]);
   const o={};keep.forEach(k=>o[k]=$(k).value);store('gfc-set',o);
   drawLog();
 }
@@ -667,8 +668,8 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 $('add').addEventListener('click',()=>{
   if(!cur){cur={in:Date.now()-60000};store('gfc-cur',cur)}
   tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
-  log.push({sid:cur?cur.in:null,pm:n('pmin')+n('emin'),rmin:n('min'),toll:n('toll')||0,tS:tripDone&&tripDone.s,tP:tripDone&&tripDone.p,tE:tripDone&&tripDone.e,gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
-  store('gfc-log',log);$('toll').value=0;setManual(false);drawLog();drawHist();
+  log.push({etoll:n('etoll')||0,sid:cur?cur.in:null,pm:n('pmin')+n('emin'),rmin:n('min'),toll:n('toll')||0,tS:tripDone&&tripDone.s,tP:tripDone&&tripDone.p,tE:tripDone&&tripDone.e,gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
+  store('gfc-log',log);$('toll').value=0;$('etoll').value=0;setManual(false);drawLog();drawHist();
   const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent='Log booking',1500);
 });
 

@@ -214,7 +214,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 40</p>
+      <p class="note">App version 41</p>
     </div>
   </div>
 </header>
@@ -291,9 +291,8 @@ main{padding-block:14px 24px}
     <h2 class="h">Today</h2>
     <div class="card prog" id="prog"></div>
     <div class="card">
-      <div class="hrow"><h2>Bookings this shift</h2><button type="button" class="ghost" id="addbk">+ Add booking</button></div>
+      <h2>Bookings this shift</h2>
       <ul class="log" id="log"></ul>
-      <div class="btns"><button type="button" class="ghost" id="clr">Clear log</button></div>
     </div>
     <div class="card" id="emptycard">
       <h2>Empty drives</h2>
@@ -628,7 +627,7 @@ function openEd(t,i){
 function closeEd(){if(edT==='log'&&log[edI]&&log[edI].isNew){log.splice(edI,1);store('gfc-log',log)}$('sheet').hidden=true;edT=null}
 $('eadd').addEventListener('click',()=>{const km=parseFloat($('ek').value)||0,mi=parseFloat($('em').value)||0,tl=parseFloat($('et').value)||0;if(!km&&!mi&&!tl)return;if(!cur)logIn();empt.push({id:Date.now(),sid:cur.in,t:Date.now(),note:$('en').value.trim(),km,min:mi,toll:tl});store('gfc-empty',empt);['en','ek','em','et'].forEach(i=>$(i).value='');drawLog()});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-edel]');if(d){empt=empt.filter(x=>x.id!=d.dataset.edel);store('gfc-empty',empt);drawLog()}});
-$('addbk').addEventListener('click',()=>{if(!cur)logIn();log.push({isNew:1,sid:cur.in,iso:nowLocal(),place:'',km:'',rmin:'',pm:n('pmin')+n('emin'),dk:n('pkm')+n('ekm'),fare:'',gross:'',net:0,toll:0,s:'—',mins:0});openEd('log',log.length-1);$('eft').textContent='Add a booking';$('e_del').hidden=true;$('e_fare').value='';$('e_earn').value='';$('e_net').value='';$('e_min').value='';$('e_km').value=''});
+$('addbk')?.addEventListener('click',()=>{if(!cur)logIn();log.push({isNew:1,sid:cur.in,iso:nowLocal(),place:'',km:'',rmin:'',pm:n('pmin')+n('emin'),dk:n('pkm')+n('ekm'),fare:'',gross:'',net:0,toll:0,s:'—',mins:0});openEd('log',log.length-1);$('eft').textContent='Add a booking';$('e_del').hidden=true;$('e_fare').value='';$('e_earn').value='';$('e_net').value='';$('e_min').value='';$('e_km').value=''});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ed-t]');if(b){e.stopPropagation();openEd(b.dataset.edT,+b.dataset.edI)}});
 function edGas(){const x=log[edI],km=parseFloat($('e_km').value)||0,dk=(x.dk!=null?x.dk-(x.km||0):3)+km;return {dk,gas:n('kml')>0?dk/n('kml')*n('gas'):0}}
 function edNet(){if(edT!=='log')return;const e=parseFloat($('e_earn').value)||0;$('e_net').value=Math.round(e-edGas().gas-(+(log[edI]||{}).etoll||0))}
@@ -674,7 +673,7 @@ $('add').addEventListener('click',()=>{
 });
 
 let clrArm=false;
-$('clr').addEventListener('click',()=>{if(!clrArm){clrArm=true;$('clr').textContent='Tap again to clear';setTimeout(()=>{clrArm=false;$('clr').textContent='Clear log'},3000);return}clrArm=false;$('clr').textContent='Clear log';log=[];store('gfc-log',log);drawLog()});
+$('clr')?.addEventListener('click',()=>{if(!clrArm){clrArm=true;$('clr').textContent='Tap again to clear';setTimeout(()=>{clrArm=false;$('clr').textContent='Clear log'},3000);return}clrArm=false;$('clr').textContent='Clear log';log=[];store('gfc-log',log);drawLog()});
 $('f').addEventListener('submit',e=>e.preventDefault());
 document.querySelector('.qm').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||b.dataset.q===qmode)return;const v=n('fare');if(v>0)$('fare').value=Math.round(b.dataset.q==='drv'?toDrv(v):toPax(v));qmode=b.dataset.q;store('gfc-qmode',qmode);drawQm();drawTrip();render()});
 drawQm();

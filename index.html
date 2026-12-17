@@ -202,7 +202,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 28</p>
+      <p class="note">App version 29</p>
     </div>
   </div>
 </header>
@@ -236,7 +236,7 @@ main{padding-block:14px 24px}
           <div class="full step">5 · Details and manual log</div>
           <div class="full"><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
           <div class="full"><div class="wl"><label for="when">Booking time</label><span id="wstate">Live: now</span><button type="button" class="lnk" id="wnow" hidden>Back to now</button></div><input id="when" type="datetime-local"></div>
-          <div class="full manual"><button type="button" class="addlog" id="add">Log booking</button><span>Forgot to tap Start booking? Set the date, time and trip minutes above, then log it here.</span></div>
+          <div class="full manual"><button type="button" class="addlog" id="logopen">Log booking</button><button type="button" id="add" hidden></button><span>Forgot to tap Start booking? Log it here and set the time and minutes.</span></div>
         </div>
       </form>
     </div>
@@ -301,6 +301,20 @@ main{padding-block:14px 24px}
     <div id="hlist"></div>
   </section>
 </main>
+<div class="sheet" id="lsheet" hidden>
+  <form class="card" id="lf">
+    <h3>Log booking</h3>
+    <p class="note" id="lsum" style="margin:-6px 0 12px"></p>
+    <div class="fields">
+      <div class="full"><label for="l_when">Date and time you accepted</label><input id="l_when" type="datetime-local"></div>
+      <div><label for="l_pmin">Pick-up took (min)</label><input id="l_pmin" type="number" inputmode="decimal"></div>
+      <div><label for="l_min">Trip took (min)</label><input id="l_min" type="number" inputmode="decimal"></div>
+      <div><label for="l_km">Trip distance (km)</label><input id="l_km" type="number" step="0.1" inputmode="decimal"></div>
+      <div><label for="l_toll">Toll (₱)</label><input id="l_toll" type="number" inputmode="decimal"></div>
+    </div>
+    <div class="btns"><button type="submit" class="grow">Save to log</button><button type="button" class="ghost" id="l_cancel">Cancel</button></div>
+  </form>
+</div>
 <div class="sheet" id="sheet" hidden>
   <form class="card" id="ef">
     <h3 id="eft">Edit booking</h3>
@@ -546,6 +560,20 @@ function drawLog(){
   $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · ${peso(x.fare)} · ${x.s}×</span></div><div class="r"><b>${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-ed-t="log" data-ed-i="${i}" aria-label="Edit booking">✎</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Track one with Start booking, or use Log booking.</li>';
 }
 
+function openLog(){
+  const c=calc();$('lsum').textContent=(sel>-1?dirName(routes[sel])+' · ':'')+(qmode==='drv'?'Grab pays you '+peso(c.fare-c.comm):'Passenger fare '+peso(c.fare));
+  $('l_when').value=$('when').value||nowLocal();$('l_pmin').value=n('pmin');$('l_min').value=n('min');$('l_km').value=n('km');$('l_toll').value=n('toll')||'';
+  $('lsheet').hidden=false;
+}
+$('logopen').addEventListener('click',openLog);
+$('l_cancel').addEventListener('click',()=>$('lsheet').hidden=true);
+$('lsheet').addEventListener('click',e=>{if(e.target.id==='lsheet')$('lsheet').hidden=true});
+$('lf').addEventListener('submit',e=>{e.preventDefault();
+  $('pmin').value=$('l_pmin').value||0;$('min').value=$('l_min').value||0;$('km').value=$('l_km').value||$('km').value;$('toll').value=$('l_toll').value||0;
+  if($('l_when').value&&$('l_when').value!==nowLocal()){$('when').value=$('l_when').value;whenManual=true}
+  render();$('lsheet').hidden=true;$('add').click();
+  const b=$('logopen');b.textContent='Logged ✓';setTimeout(()=>b.textContent='Log booking',1500);
+});
 let edT=null,edI=-1,edArm=false;
 const isoOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const labelOf=iso=>{const w=new Date(iso);return w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})};

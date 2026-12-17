@@ -224,7 +224,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 55</p>
+      <p class="note">App version 56</p>
     </div>
   </div>
 </header>
@@ -491,7 +491,7 @@ function drawTrip(){
   let t1,t2='',t3='';
   if(!trip)t1=`<button type="button" class="go" data-trip="start">Start booking</button><span>Tap when you accept. It times the pick-up and the ride for you.</span>`;
   else t1=`<div class="tdone"><b>Accepted ${clock(trip.s)}</b><span>${c('Cancel booking')}</span></div>`;
-  if(trip&&!trip.p)t2=`<div class="tlive"><b>Going to pick-up · ${hm(now-trip.s)}${gkm(trip.pm)}</b>${gpsErr?`<span class="c-cut">${gpsErr}</span>`:''}</div><button type="button" class="go" data-trip="pick">Passenger in</button>`;
+  if(trip&&!trip.p)t2=`<div class="tlive"><b>Going to pick-up · ${hm(now-trip.s)}${gkm(trip.pm)}</b>${gpsErr?`<span class="c-cut">${gpsErr}</span>`:''}</div><button type="button" class="go" data-trip="pick">Pick up</button>`;
   else if(trip&&trip.p)t2=`<div class="tdone"><b>Pick-up took ${hm(trip.p-trip.s)}${gkm(trip.pm)}</b></div>`;
   if(trip&&trip.p)t3=`<div class="tlive"><b>On trip · ${hm(now-trip.p)}${gkm(trip.rm)}</b><span>${gpsErr||'Add the toll above if you paid one.'}</span></div><button type="button" class="go" data-trip="end">End booking</button>`;
   $('tb1').innerHTML=t1;$('tb2').innerHTML=t2;$('tb2').hidden=!t2;$('tb3').innerHTML=t3;$('tb3').hidden=!t3;
@@ -815,7 +815,7 @@ function brkHtml(t,i){
   const row=(a,b,c)=>`<div class="ln${c?' '+c:''}"><span>${a}</span><span>${b}</span></div>`,gh=(t,sub)=>`<div class="gh"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div>`;
   if(t==='log'){const x=log[i];if(!x)return '';const pf=+x.fare||0,gross=x.gross!=null?x.gross:x.net+(x.gas||0),cut=Math.max(0,pf-gross),pm=x.tS&&x.tP?Math.round((x.tP-x.tS)/60000):null,rm=x.rmin??null;
     let h='';
-    if(x.tS)h+=gh('Timeline')+row('Accepted',clock(x.tS))+(x.tP?row('Passenger in',clock(x.tP)):'')+(x.tE?row('Dropped off',clock(x.tE)):'');
+    if(x.tS)h+=gh('Timeline')+row('Accepted',clock(x.tS))+(x.tP?row('Picked up',clock(x.tP)):'')+(x.tE?row('Dropped off',clock(x.tE)):'');
     h+=gh('1 · Pick-up',pm!=null?pm+' min':'')+row('Pick-up fare',peso(n('pkf')));
     h+=gh('2 · The ride',[x.km?x.km+' km':'',rm!=null&&rm!==''?rm+' min':''].filter(Boolean).join(', '))+row('Surge',x.s&&x.s!=='—'?x.s+'×':'—');
     h+=gh('3 · Your take')+row('Passenger paid',peso(pf),'pax')+row("Grab's cut"+(pf>15?' ('+(cut/(pf-15)*100).toFixed(1)+'%'+(x.paxReal?', real':', estimated')+')':''),'−'+peso(cut),'cut')+row('Grab paid you',peso(gross),'tot rev')+(x.toll?row('Toll (paid back to you)',peso(x.toll)):'')+(x.etoll?row('Toll on empty drive','−'+peso(x.etoll),'cut'):'')+row('Gas'+(x.dk?' ('+(+x.dk).toFixed(1)+' km)':''),'−'+peso(x.gas||0),'cut')+row('You kept',peso(x.net),'keep');

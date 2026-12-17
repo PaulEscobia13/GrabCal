@@ -195,6 +195,7 @@ main{padding-block:14px 24px}
 .etot{justify-content:space-between;font-size:14px;color:var(--mute)}.etot b{font-family:'Space Grotesk',sans-serif}
 .tr[data-x],li[data-x]{cursor:pointer}li.brk{display:block}li[aria-expanded=true]{border-bottom:0}.tr[aria-expanded=true]{border-bottom:0}
 .brk{margin:0 0 8px;padding:6px 12px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.brk .gh{margin-top:8px}
+.prog .swipe>.pslide{min-width:0}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.hrow h2{margin:0}.hrow button{min-height:40px;padding:0 12px;font-size:14px}
 .duty{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .duty span{flex:1;font-size:13px;color:var(--mute)}.duty b{display:block;font-size:15px;color:var(--ink)}
@@ -220,7 +221,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 44</p>
+      <p class="note">App version 45</p>
     </div>
   </div>
 </header>
@@ -590,12 +591,38 @@ function shiftHtml(I,short){
   <div class="bar"><i class="b" style="width:${I.need?toB/I.need*100:0}%"></i><i class="g" style="width:${I.need?toG/I.need*100:0}%"></i></div>
   ${I.net<I.b?`<p class="note" style="margin:0">${peso(I.b-I.net)} left for the boundary, then ${peso(I.g)} for you.</p>`:I.left>0?`<p class="note" style="margin:0">Boundary covered. ${peso(I.left)} left to your take-home goal.</p>`:''}${next}${tl}`;
 }
+function shiftBrk(I){
+  const row=(a,b,c)=>`<div class="ln${c?' '+c:''}"><span>${a}</span><span>${b}</span></div>`,gh=(t,sub)=>`<div class="gh"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div>`;
+  const per=n('kml')>0?n('gas')/n('kml'):0,home=+load('gfc-home',0)||0;
+  const bKm=I.S.reduce((a,x)=>a+(x.dk!=null?+x.dk:(+x.km||0)+3),0),bGas=I.S.reduce((a,x)=>a+(+x.gas||0),0),bMin=I.S.reduce((a,x)=>a+(+x.mins||0),0);
+  const tollBack=I.toll,eTollB=I.S.reduce((a,x)=>a+(+x.etoll||0),0),tollPaid=eTollB+I.eToll;
+  const totKm=bKm+I.eKm+home,on=Date.now()-cur.in;
+  return `<h2>Shift breakdown</h2>`+
+   gh('Distance',totKm.toFixed(1)+' km in all')+row('Bookings (pick-up, ride, empty after)',bKm.toFixed(1)+' km')+row('Empty drives',I.eKm.toFixed(1)+' km')+row('Drive home',home.toFixed(1)+' km')+
+   gh('Time',hm(on)+' on shift')+row('On bookings',hm(bMin*60000))+row('Empty drives',hm(I.eMin*60000))+row('Waiting or between',hm(Math.max(0,on-bMin*60000-I.eMin*60000)))+
+   gh('Tolls')+row('Paid back to you (on trips)',peso(tollBack))+row('You paid (empty drives)','−'+peso(tollPaid),'cut')+
+   gh('Gas',`${peso(per)}/km at ${peso(n('gas'))}/L, ${n('kml')} km/L`)+row('Bookings ('+bKm.toFixed(1)+' km)','−'+peso(bGas),'cut')+row('Empty drives ('+I.eKm.toFixed(1)+' km)','−'+peso(I.eGas),'cut')+row('Drive home ('+home.toFixed(1)+' km)','−'+peso(home*per),'cut')+row('Gas to top up ('+I.L.toFixed(1)+' L)',peso(I.gasP),'tot')+
+   gh('Money')+row('Grab paid you',peso(I.gross),'tot rev')+row('Gas (bookings and empty drives)','−'+peso(bGas+I.eGas),'cut')+row('Tolls you paid','−'+peso(tollPaid),'cut')+row('You kept',peso(I.net),'keep')+row('Boundary','−'+peso(I.b))+row('Take-home so far',peso(I.net-I.b),'keep')+
+   `<p class="note">Drive home isn't taken off "You kept" until you drive it.</p>`;
+}
+function initSwipe(sw,dots,hints,start){
+  if(!sw)return;const ds=[...dots.querySelectorAll('[data-s]')],hint=dots.querySelector('span');
+  const idx=()=>Math.round(sw.scrollLeft/Math.max(1,sw.clientWidth));
+  const fit=()=>{if(getComputedStyle(sw).display!=='flex'){sw.style.height='';return}const el=sw.children[idx()];if(el)sw.style.height=el.offsetHeight+'px'};
+  const mark=()=>{const i=idx();ds.forEach((d,j)=>d.setAttribute('aria-current',i===j));if(hint)hint.textContent=hints[i]||''};
+  sw.addEventListener('scroll',()=>{fit();mark()},{passive:true});
+  ds.forEach(d=>d.addEventListener('click',()=>sw.scrollTo({left:+d.dataset.s*sw.clientWidth,behavior:'smooth'})));
+  if(start){sw.style.scrollBehavior='auto';sw.scrollLeft=start*sw.clientWidth}
+  mark();requestAnimationFrame(fit);
+}
 function drawLog(){
   const I=shiftInfo();drawEmpty();$('emptycard').hidden=!cur;
   $('duty').innerHTML=dutyHtml();drawShifts();
   const ls=!cur&&load('gfc-lastsum',null);$('sumbox').hidden=!ls;if(ls)$('sumbox').innerHTML=sumHtml(ls);
   if(!cur){$('prog').innerHTML=dutyHtml()+'<p class="note">Your progress, bookings left and gas to top up show here once you log in.</p>';$('shiftbox').hidden=true;$('log').innerHTML='<li class="empty">Not on shift.</li>';return}
-  $('prog').innerHTML=dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div>`;
+  const pIdx=$('pswipe')?Math.round($('pswipe').scrollLeft/Math.max(1,$('pswipe').clientWidth)):0;
+  $('prog').innerHTML=`<div class="swipe" id="pswipe"><div class="pslide">`+dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div>`+`</div><div class="pslide">${shiftBrk(I)}</div></div><div class="dots" id="pdots"><button type="button" data-s="0" aria-label="Show progress"></button><button type="button" data-s="1" aria-label="Show shift breakdown"></button><span>Swipe for the shift breakdown</span></div>`;
+  initSwipe($('pswipe'),$('pdots'),['Swipe for the shift breakdown','Swipe back for progress'],pIdx);
   $('shiftbox').hidden=!I.S.length;if(I.S.length)$('shiftbox').innerHTML=shiftHtml(I,true);
   const SL=I.S.slice().reverse();
   $('log').innerHTML=SL.length?SL.map(x=>trRow('log',x.i)).join(''):'<p class="empty">No bookings this shift yet. Track one with Start booking, or use Log booking.</p>';

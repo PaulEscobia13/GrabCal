@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/android.yml']
+    paths: ['app/**', 'index.html', 'vendor/**', 'icons/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Copy the GrabCal page into the app
+        run: |
+          rm -rf app/www && mkdir -p app/www
+          cp index.html manifest.webmanifest app/www/
+          cp -r icons vendor app/www/
       - name: Install and sync
         working-directory: app
         run: |

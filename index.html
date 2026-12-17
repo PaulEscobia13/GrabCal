@@ -187,6 +187,8 @@ main{padding-block:14px 24px}
 .sum{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--hot)}.sum .sh{display:flex;gap:8px;align-items:flex-start}.sum .sh>div{flex:1}.sum .sh b{display:block;font:700 19px 'Space Grotesk',sans-serif}.sum .sh span{font-size:13px;color:var(--mute)}
 .sum .trio div{background:var(--bg)}.sum .ln:nth-last-of-type(3){font-weight:700}
 @media(min-width:820px){.swipe-wrap,.swipe{display:grid;gap:12px}.dots{display:none}}
+.etot{justify-content:space-between;font-size:14px;color:var(--mute)}.etot b{font-family:'Space Grotesk',sans-serif}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.hrow h2{margin:0}.hrow button{min-height:40px;padding:0 12px;font-size:14px}
 .duty{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .duty span{flex:1;font-size:13px;color:var(--mute)}.duty b{display:block;font-size:15px;color:var(--ink)}
 .duty button{min-height:40px;padding:0 16px;flex:none}.duty button.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -210,7 +212,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 32</p>
+      <p class="note">App version 34</p>
     </div>
   </div>
 </header>
@@ -285,8 +287,20 @@ main{padding-block:14px 24px}
   <section class="sec" id="sToday">
     <h2 class="h">Today</h2>
     <div class="card prog" id="prog"></div>
+    <div class="card" id="emptycard">
+      <h2>Empty drives</h2>
+      <p class="note" style="margin:-4px 0 10px">Unpaid driving, like heading back from Silang. Its gas and tolls come off this shift.</p>
+      <div class="fields">
+        <div class="full"><label for="en">Where (optional)</label><input id="en" placeholder="Silang back to Makati"></div>
+        <div><label for="ek">Distance (km)</label><input id="ek" type="number" step="0.1" inputmode="decimal"></div>
+        <div><label for="em">Time (min)</label><input id="em" type="number" inputmode="decimal"></div>
+        <div class="full"><label for="et">Toll you paid (₱)</label><input id="et" type="number" inputmode="decimal"></div>
+      </div>
+      <button type="button" class="addlog" id="eadd">Add empty drive</button>
+      <ul class="log" id="elist" style="margin-top:10px"></ul>
+    </div>
     <div class="card">
-      <h2>Bookings this shift</h2>
+      <div class="hrow"><h2>Bookings this shift</h2><button type="button" class="ghost" id="addbk">+ Add booking</button></div>
       <ul class="log" id="log"></ul>
       <div class="btns"><button type="button" class="ghost" id="clr">Clear log</button></div>
     </div>
@@ -528,31 +542,38 @@ function dutyHtml(){
 }
 function logIn(t){store('gfc-lastsum',null);cur={in:t||Date.now()};store('gfc-cur',cur);drawLog()}
 function logOut(){
-  const I=shiftInfo(),out=Date.now(),sh=load('gfc-shifts',[]);
-  const rec={in:cur.in,out,net:Math.round(I.net),n:I.S.length,km:+I.dk.toFixed(1),gas:Math.round(I.gasP),toll:Math.round(I.toll),gross:Math.round(I.gross)};sh.push(rec);
+  const I=shiftInfo(),out=Date.now(),sh=load('gfc-shifts',[]);I.S.forEach(x=>{log[x.i].sid=cur.in});store('gfc-log',log);
+  const rec={ekm:+I.eKm.toFixed(1),etoll:Math.round(I.eToll),in:cur.in,out,net:Math.round(I.net),n:I.S.length,km:+I.dk.toFixed(1),gas:Math.round(I.gasP),toll:Math.round(I.toll),gross:Math.round(I.gross)};sh.push(rec);
   store('gfc-shifts',sh);store('gfc-lastsum',rec);cur=null;store('gfc-cur',null);drawLog();
 }
 function sumHtml(x){
   const h=(x.out-x.in)/3.6e6,need=n('bnd')+n('goal');
-  const rows=[['Grab paid you',peso(x.gross??x.net)],['Tolls paid back to you',peso(x.toll||0)],['Gas used ('+x.km+' km)','−'+peso(x.gas)],['You kept',peso(x.net)],['Boundary',peso(n('bnd'))],['Take-home after boundary',peso(x.net-n('bnd'))]];
+  const rows=[['Grab paid you',peso(x.gross??x.net)],['Tolls paid back to you',peso(x.toll||0)],['Gas used ('+x.km+' km'+(x.ekm?', incl. '+x.ekm+' km empty':'')+')','−'+peso(x.gas)],...(x.etoll?[['Tolls you paid on empty drives','−'+peso(x.etoll)]]:[]),['You kept',peso(x.net)],['Boundary',peso(n('bnd'))],['Take-home after boundary',peso(x.net-n('bnd'))]];
   return `<div class="sum"><div class="sh"><div><b>Shift summary</b><span>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})} · ${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)}</span></div><button type="button" class="ib" id="sumx" aria-label="Close summary">✕</button></div>
-  <div class="trio"><div><b>${x.n}</b><span>bookings</span></div><div><b>${h>0?peso(x.net/h):'—'}</b><span>per hour</span></div><div><b>${x.net>=need?'Hit':peso(need-x.net)}</b><span>${x.net>=need?'goal reached':'short of goal'}</span></div></div>
+  <div class="trio"><div><b>${x.n}</b><span>bookings</span></div><div><b>${h>=0.25?peso(x.net/h):'—'}</b><span>per hour</span></div><div><b>${x.net>=need?'Hit':peso(need-x.net)}</b><span>${x.net>=need?'goal reached':'short of goal'}</span></div></div>
   ${rows.map(r=>`<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}<p class="note">Fill up about ${peso(x.gas)} of gas for this shift.</p></div>`;
 }
 function drawShifts(){
   const sh=load('gfc-shifts',[]).slice().reverse();
   $('shifts').innerHTML=sh.length?sh.map(x=>{const h=(x.out-x.in)/3.6e6;return `<li><div class="l"><b>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b><span>${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)} · ${x.n} booking${x.n==1?'':'s'} · gas ${peso(x.gas)}${x.toll?' · tolls '+peso(x.toll):''}</span></div><div class="r"><b>${peso(x.net)}</b><span>${h>0?peso(x.net/h)+'/hr':''}</span></div></li>`}).join(''):'<li class="empty">No finished shifts yet. Log in when you start and log out when you head home.</li>';
 }
-function shiftLog(){const st=shiftStart();return log.map((x,i)=>Object.assign({i},x)).filter(x=>x.iso&&new Date(x.iso).getTime()>=st)}
+function shiftLog(){if(!cur)return [];const st=shiftStart(),day=new Date(st).toDateString();return log.map((x,i)=>Object.assign({i},x)).filter(x=>!x.isNew&&x.iso&&(x.sid===cur.in||(!x.sid&&(new Date(x.iso).getTime()>=st||new Date(x.iso).toDateString()===day))))}
 function typicalNet(){const H=(typeof HIST!=='undefined'?HIST:[]).filter(r=>r[2]&&r[3]);if(!H.length)return 350;const e=median(H.map(r=>r[3])),k=median(H.map(r=>r[2]));return e-(n('kml')>0?(k+3)/n('kml')*n('gas'):0)}
+let empt=load('gfc-empty',[]);
+function shiftEmpty(){return cur?empt.filter(x=>x.sid===cur.in):[]}
+function drawEmpty(){
+  const I=shiftInfo();
+  $('elist').innerHTML=I.E.length?I.E.map(x=>`<li><div class="l"><b>${esc(x.note||'Empty drive')}</b><span>${clock(x.t)} · ${x.km} km · ${x.min} min${x.toll?' · toll '+peso(x.toll):''}</span></div><div class="r"><b class="neg">−${peso((n('kml')>0?x.km/n('kml')*n('gas'):0)+(+x.toll||0))}</b><span>gas + toll</span></div><button type="button" class="ib" data-edel="${x.id}" aria-label="Remove empty drive">✕</button></li>`).join('')+`<li class="etot"><span>${I.eKm.toFixed(1)} km · ${hm(I.eMin*60000)} unpaid</span><b class="neg">−${peso(I.eGas+I.eToll)}</b></li>`:'<li class="empty">No empty drives this shift.</li>';
+}
 function shiftInfo(){
-  const S=shiftLog(),net=S.reduce((a,x)=>a+x.net,0),b=n('bnd'),g=n('goal'),need=b+g,left=need-net;
+  const E=shiftEmpty(),eKm=E.reduce((a,x)=>a+(+x.km||0),0),eMin=E.reduce((a,x)=>a+(+x.min||0),0),eToll=E.reduce((a,x)=>a+(+x.toll||0),0),eGas=n('kml')>0?eKm/n('kml')*n('gas'):0;
+  const S=shiftLog(),net=S.reduce((a,x)=>a+x.net,0)-eGas-eToll,b=n('bnd'),g=n('goal'),need=b+g,left=need-net;
   const per=S.length?net/S.length:typicalNet();
   const bk=left>0&&per>0?Math.ceil(left/per):0;
   let cyc=60;if(S.length>=2){const t0=new Date(S[0].iso).getTime(),t1=new Date(S[S.length-1].iso).getTime();if(t1>t0)cyc=(t1-t0)/60000/(S.length-1)}
-  const dk=S.reduce((a,x)=>a+(x.dk!=null?x.dk:(x.km||0)+3),0)+(+load('gfc-home',0)||0),L=n('kml')>0?dk/n('kml'):0;
-  const toll=S.reduce((a,x)=>a+(+x.toll||0),0),gross=S.reduce((a,x)=>a+(x.gross!=null?x.gross:x.net+(x.gas||0)),0),gasUsed=S.reduce((a,x)=>a+(x.gas||0),0);
-  return {S,net,b,g,need,left,per,bk,hrs:bk*cyc/60,cyc,fromData:S.length>0,dk,L,gasP:L*n('gas'),toll,gross,gasUsed};
+  const dk=S.reduce((a,x)=>a+(x.dk!=null?x.dk:(x.km||0)+3),0)+eKm+(+load('gfc-home',0)||0),L=n('kml')>0?dk/n('kml'):0;
+  const toll=S.reduce((a,x)=>a+(+x.toll||0),0),gross=S.reduce((a,x)=>a+(x.gross!=null?x.gross:x.net+(x.gas||0)),0),gasUsed=S.reduce((a,x)=>a+(x.gas||0),0)+eGas;
+  return {S,net,b,g,need,left,per,bk,hrs:bk*cyc/60,cyc,fromData:S.length>0,dk,L,gasP:L*n('gas'),toll,gross,gasUsed,E,eKm,eMin,eToll,eGas};
 }
 function shiftHtml(I,short){
   const toB=Math.max(0,Math.min(I.net,I.b)),toG=Math.max(0,Math.min(I.net-I.b,I.g));
@@ -564,7 +585,7 @@ function shiftHtml(I,short){
   ${I.net<I.b?`<p class="note" style="margin:0">${peso(I.b-I.net)} left for the boundary, then ${peso(I.g)} for you.</p>`:I.left>0?`<p class="note" style="margin:0">Boundary covered. ${peso(I.left)} left to your take-home goal.</p>`:''}${next}${tl}`;
 }
 function drawLog(){
-  const I=shiftInfo();
+  const I=shiftInfo();drawEmpty();$('emptycard').hidden=!cur;
   $('duty').innerHTML=dutyHtml();drawShifts();
   const ls=!cur&&load('gfc-lastsum',null);$('sumbox').hidden=!ls;if(ls)$('sumbox').innerHTML=sumHtml(ls);
   if(!cur){$('prog').innerHTML=dutyHtml()+'<p class="note">Your progress, bookings left and gas to top up show here once you log in.</p>';$('shiftbox').hidden=true;$('log').innerHTML='<li class="empty">Not on shift.</li>';return}
@@ -597,13 +618,16 @@ let edT=null,edI=-1,edArm=false;
 const isoOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const labelOf=iso=>{const w=new Date(iso);return w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})};
 function openEd(t,i){
-  edT=t;edI=i;edArm=false;$('e_del').textContent='Delete';$('e_del').classList.remove('arm');
+  edT=t;edI=i;edArm=false;$('e_del').hidden=false;$('e_del').textContent='Delete';$('e_del').classList.remove('arm');
   document.querySelectorAll('#ef [data-only]').forEach(d=>d.hidden=d.dataset.only!==t);
   if(t==='log'){const x=log[i];$('eft').textContent='Edit logged booking';$('e_when').value=x.iso||'';$('e_place').value=x.place||'';$('e_km').value=x.km??'';$('e_min').value=x.rmin??Math.max(0,(x.mins||0)-(x.pm||0));$('e_fare').value=Math.round(x.fare||0);$('e_earn').value=Math.round(x.gross??0);$('e_net').value=Math.round(x.net||0);$('e_toll').value=x.toll||0}
   else{const r=HIST[i];$('eft').textContent='Edit imported trip';$('e_when').value=r[0];$('e_place').value=r[1]||'';$('e_km').value=r[2]??'';$('e_earn').value=r[3]??''}
   $('sheet').hidden=false;
 }
-function closeEd(){$('sheet').hidden=true;edT=null}
+function closeEd(){if(edT==='log'&&log[edI]&&log[edI].isNew){log.splice(edI,1);store('gfc-log',log)}$('sheet').hidden=true;edT=null}
+$('eadd').addEventListener('click',()=>{const km=parseFloat($('ek').value)||0,mi=parseFloat($('em').value)||0,tl=parseFloat($('et').value)||0;if(!km&&!mi&&!tl)return;if(!cur)logIn();empt.push({id:Date.now(),sid:cur.in,t:Date.now(),note:$('en').value.trim(),km,min:mi,toll:tl});store('gfc-empty',empt);['en','ek','em','et'].forEach(i=>$(i).value='');drawLog()});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-edel]');if(d){empt=empt.filter(x=>x.id!=d.dataset.edel);store('gfc-empty',empt);drawLog()}});
+$('addbk').addEventListener('click',()=>{if(!cur)logIn();log.push({isNew:1,sid:cur.in,iso:nowLocal(),place:'',km:'',rmin:'',pm:n('pmin')+n('emin'),dk:n('pkm')+n('ekm'),fare:'',gross:'',net:0,toll:0,s:'—',mins:0});openEd('log',log.length-1);$('eft').textContent='Add a booking';$('e_del').hidden=true;$('e_fare').value='';$('e_earn').value='';$('e_net').value='';$('e_min').value='';$('e_km').value=''});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ed-t]');if(b){e.stopPropagation();openEd(b.dataset.edT,+b.dataset.edI)}});
 function edGas(){const x=log[edI],km=parseFloat($('e_km').value)||0,dk=(x.dk!=null?x.dk-(x.km||0):3)+km;return {dk,gas:n('kml')>0?dk/n('kml')*n('gas'):0}}
 function edNet(){if(edT!=='log')return;const e=parseFloat($('e_earn').value)||0;$('e_net').value=Math.round(e-edGas().gas)}
@@ -617,7 +641,7 @@ $('ef').addEventListener('submit',e=>{
   if(edT==='log'){const x=log[edI],G0=edGas();x.iso=$('e_when').value||x.iso;x.t=labelOf(x.iso);x.place=$('e_place').value.trim();x.km=isNaN(v('e_km'))?x.km:v('e_km');
     const rm=v('e_min');if(!isNaN(rm)){x.rmin=rm;x.mins=rm+(x.pm||0)}
     const G=G0;x.dk=G.dk;x.gas=G.gas;if(!isNaN(v('e_fare')))x.fare=v('e_fare');if(!isNaN(v('e_earn')))x.gross=v('e_earn');x.net=(x.gross??0)-x.gas;x.toll=v('e_toll')||0;
-    x.ph=x.mins?x.net/(x.mins/60):x.ph;store('gfc-log',log)}
+    if(!x.mins)x.mins=(x.rmin||0)+(x.pm||0);x.ph=x.mins?x.net/(x.mins/60):0;delete x.isNew;store('gfc-log',log)}
   else{const r=HIST[edI];r[0]=$('e_when').value||r[0];r[1]=$('e_place').value.trim();r[2]=isNaN(v('e_km'))?null:v('e_km');if(!isNaN(v('e_earn')))r[3]=v('e_earn');store('gfc-hist',HIST)}
   closeEd();drawLog();drawHist();render();
 });
@@ -643,7 +667,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 $('add').addEventListener('click',()=>{
   if(!cur){cur={in:Date.now()-60000};store('gfc-cur',cur)}
   tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
-  log.push({pm:n('pmin')+n('emin'),rmin:n('min'),toll:n('toll')||0,tS:tripDone&&tripDone.s,tP:tripDone&&tripDone.p,tE:tripDone&&tripDone.e,gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
+  log.push({sid:cur?cur.in:null,pm:n('pmin')+n('emin'),rmin:n('min'),toll:n('toll')||0,tS:tripDone&&tripDone.s,tP:tripDone&&tripDone.p,tE:tripDone&&tripDone.e,gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
   store('gfc-log',log);$('toll').value=0;setManual(false);drawLog();drawHist();
   const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent='Log booking',1500);
 });

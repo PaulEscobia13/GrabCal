@@ -202,6 +202,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
+      <p class="note">App version 28</p>
     </div>
   </div>
 </header>
@@ -631,6 +632,6 @@ try{const t=localStorage.getItem('gfc-tab');if(t)tab(t)}catch(e){}
 drawCab();drawRoutes();render();
 }
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})}</script>
 </body>
 </html>

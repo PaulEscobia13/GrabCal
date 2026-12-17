@@ -169,7 +169,7 @@ main{padding-block:14px 24px}
 .tr .tm{width:62px;flex:none;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .tr .pl{flex:1}.tr .pl b{display:block;font-weight:500;font-size:15px;line-height:1.3}.tr .pl span{font-size:12px;color:var(--mute)}
 .tr .am{text-align:right}.tr .am b{display:block;font:700 16px 'Space Grotesk',sans-serif;color:var(--rev)}.tr .am span{font-size:12px;color:var(--mute)}
-.tr .am span.lo{color:var(--bad)}
+.tr .pl .lo{color:var(--bad)}.day.plain{background:none;border:0;padding:0;margin:0}
 .src{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;color:var(--mute)}
 .gasbox{display:flex;gap:12px;align-items:flex-end;margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line)}.gasbox>div{flex:1}.gasbox span{display:block;font-size:13px;color:var(--mute)}.gasbox b{display:block;font:700 26px 'Space Grotesk',sans-serif}.gasbox em{font-style:normal;font-size:12px;color:var(--mute)}.gasbox label{width:110px;flex:none}
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
@@ -220,7 +220,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 42</p>
+      <p class="note">App version 43</p>
     </div>
   </div>
 </header>
@@ -298,7 +298,7 @@ main{padding-block:14px 24px}
     <div class="card prog" id="prog"></div>
     <div class="card">
       <h2>Bookings this shift</h2>
-      <ul class="log" id="log"></ul>
+      <div id="log" class="day plain"></div>
     </div>
     <div class="card" id="emptycard">
       <h2>Empty drives</h2>
@@ -598,7 +598,7 @@ function drawLog(){
   $('prog').innerHTML=dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div>`;
   $('shiftbox').hidden=!I.S.length;if(I.S.length)$('shiftbox').innerHTML=shiftHtml(I,true);
   const SL=I.S.slice().reverse();
-  $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li data-x="log:${i}" role="button" tabindex="0" aria-expanded="false"><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · <span class="c-pax">${peso(x.fare)}</span> · ${x.s}×</span></div><div class="r"><b class="c-pro">${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-ed-t="log" data-ed-i="${i}" aria-label="Edit booking">✎</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Track one with Start booking, or use Log booking.</li>';
+  $('log').innerHTML=SL.length?SL.map(x=>trRow('log',x.i)).join(''):'<p class="empty">No bookings this shift yet. Track one with Start booking, or use Log booking.</p>';
 }
 
 function openLog(){
@@ -692,6 +692,14 @@ $('wnow').addEventListener('click',()=>setManual(false));
 
 
 let HIST=[];
+const fmtT=iso=>{const d=new Date(iso);return d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})};
+function trRow(t,i){
+  let iso,place,km,earn,kept,est=false;
+  if(t==='log'){const x=log[i];iso=x.iso;place=x.place||'Logged booking';km=+x.km||0;earn=x.gross!=null&&x.gross!==''?+x.gross:x.net+(x.gas||0);kept=x.net}
+  else{const r=HIST[i];iso=r[0];place=r[1];km=+r[2]||0;earn=+r[3];kept=km&&n('kml')>0?earn-(km+3)/n('kml')*n('gas'):null;est=true}
+  const pk=km?earn/km:0;
+  return `<div class="tr" data-x="${t}:${i}" role="button" tabindex="0" aria-expanded="false"><div class="tm">${fmtT(iso)}</div><div class="pl"><b>${esc(place)}${t==='log'?'<span class="src">logged</span>':''}</b><span>${km?km+' km':'distance not shown'}${pk?` · <span class="${pk<25?'lo':''}">${peso(pk)}/km</span>`:''}</span></div><div class="am"><b>${peso(earn)}</b><span class="c-pro">${kept!=null?(est?'kept ~':'kept ')+peso(kept):''}</span></div><button type="button" class="ib" data-ed-t="${t}" data-ed-i="${i}" aria-label="Edit">✎</button></div>`;
+}
 function brkHtml(t,i){
   const row=(a,b,c)=>`<div class="ln${c?' '+c:''}"><span>${a}</span><span>${b}</span></div>`,gh=(t,sub)=>`<div class="gh"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div>`;
   if(t==='log'){const x=log[i];if(!x)return '';const pf=+x.fare||0,gross=x.gross!=null?x.gross:x.net+(x.gas||0),cut=Math.max(0,pf-gross),pm=x.tS&&x.tP?Math.round((x.tP-x.tS)/60000):null,rm=x.rmin??null;
@@ -722,13 +730,12 @@ function drawHist(){
   const days=new Set(all.map(r=>r[0].slice(0,10)));
   $('hsum').innerHTML=`<h2>All trips</h2><div class="d"><span class="c-rev">${peso(tot)}</span> <small>Grab paid you</small></div><div class="duo"><div><b>${all.length}</b><span>trips</span></div><div><b>${days.size}</b><span>days</span></div><div><b>${kmT?peso(eK/kmT):'—'}</b><span>per km</span></div></div><p class="note">${HIST.length?HIST.length+' trips imported from your Grab history, plus':'Trips'} bookings you log here. Earnings are what Grab paid you, before gas. Saved in this browser only.</p><label class="impb">${HIST.length?'Replace imported trips':'Import trips file'}<input type="file" id="himp" accept=".json,application/json" hidden></label>`;
   const M={};all.forEach(r=>{const m=r[0].slice(0,7),d=r[0].slice(0,10);((M[m]=M[m]||{})[d]=M[m][d]||[]).push(r)});
-  const fmtT=iso=>{const d=new Date(iso);return d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})};
   $('hlist').innerHTML=Object.keys(M).sort().reverse().map(m=>{
     const ds=M[m],mt=Object.values(ds).flat(),mn=new Date(m+'-01T12:00');
     return `<div class="mon"><div class="mh"><b>${mn.toLocaleDateString('en-PH',{month:'long',year:'numeric'})}</b><span>${mt.length} trips · ${peso(mt.reduce((a,r)=>a+r[3],0))}</span></div>`+
     Object.keys(ds).sort().reverse().map(d=>{const rs=ds[d],dd=new Date(d+'T12:00');
       return `<div class="day"><div class="dh"><div><b>${dd.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b> <span>· ${rs.length} trip${rs.length>1?'s':''}</span></div><em>${peso(rs.reduce((a,r)=>a+r[3],0))}</em></div>`+
-      rs.map(r=>{const pk=r[2]?r[3]/r[2]:0;return `<div class="tr" data-x="${r[6]?'log':'hist'}:${r[7]}" role="button" tabindex="0" aria-expanded="false"><div class="tm">${fmtT(r[0])}</div><div class="pl"><b>${esc(r[1])}${r[6]?'<span class="src">logged</span>':''}</b><span>${r[2]?r[2]+' km':'distance not shown'}${r[5]!=null?' · Grab took '+peso(r[5]):''}</span></div><button type="button" class="ib" data-ed-t="${r[6]?'log':'hist'}" data-ed-i="${r[7]}" aria-label="Edit trip">✎</button><div class="am"><b>${peso(r[3])}</b><span class="${pk&&pk<25?'lo':''}">${pk?peso(pk)+'/km':''}</span></div></div>`}).join('')+`</div>`}).join('')+`</div>`}).join('');
+      rs.map(r=>trRow(r[6]?'log':'hist',r[7])).join('')+`</div>`}).join('')+`</div>`}).join('');
 }
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});

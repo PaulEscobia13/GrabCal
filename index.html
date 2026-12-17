@@ -214,7 +214,7 @@ main{padding-block:14px 24px}
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 36</p>
+      <p class="note">App version 37</p>
     </div>
   </div>
 </header>
@@ -387,6 +387,8 @@ const n=id=>parseFloat($(id).value)||0;
 const set=load('gfc-set',{});try{if(!localStorage.getItem('gfc-mig1')){if(set.com=='20')delete set.com;localStorage.setItem('gfc-mig1','1')}}catch(e){}
 keep.forEach(k=>{if(set[k]!=null)$(k).value=set[k]});
 let log=load('gfc-log',[]);
+function fixEntry(x){if(x&&x.gross!=null&&x.gross!==''&&x.gas!=null){x.net=(+x.gross)-(+x.gas)-(+x.etoll||0);if(x.mins)x.ph=x.net/(x.mins/60)}return x}
+log.forEach(fixEntry);store('gfc-log',log);
 let whenManual=false;
 const tickNow=()=>{if(whenManual)return;const v=nowLocal();if($('when').value!==v){const was=isRushAt($('when').value);$('when').value=v;if(was!==isRushAt(v))drawRoutes()}};
 function isRushAt(v){const h=v?new Date(v).getHours():new Date().getHours();return (h>=7&&h<10)||(h>=16&&h<20)}
@@ -623,7 +625,7 @@ const labelOf=iso=>{const w=new Date(iso);return w.toLocaleDateString('en-PH',{w
 function openEd(t,i){
   edT=t;edI=i;edArm=false;$('e_del').hidden=false;$('e_del').textContent='Delete';$('e_del').classList.remove('arm');
   document.querySelectorAll('#ef [data-only]').forEach(d=>d.hidden=d.dataset.only!==t);
-  if(t==='log'){const x=log[i];$('eft').textContent='Edit logged booking';$('e_when').value=x.iso||'';$('e_place').value=x.place||'';$('e_km').value=x.km??'';$('e_min').value=x.rmin??Math.max(0,(x.mins||0)-(x.pm||0));$('e_fare').value=Math.round(x.fare||0);$('e_earn').value=Math.round(x.gross??0);$('e_net').value=Math.round(x.net||0);$('e_toll').value=x.toll||0}
+  if(t==='log'){const x=log[i];$('eft').textContent='Edit logged booking';$('e_when').value=x.iso||'';$('e_place').value=x.place||'';$('e_km').value=x.km??'';$('e_min').value=x.rmin??Math.max(0,(x.mins||0)-(x.pm||0));$('e_fare').value=Math.round(x.fare||0);$('e_earn').value=Math.round(x.gross??0);fixEntry(x);$('e_net').value=Math.round(x.net||0);$('e_toll').value=x.toll||0}
   else{const r=HIST[i];$('eft').textContent='Edit imported trip';$('e_when').value=r[0];$('e_place').value=r[1]||'';$('e_km').value=r[2]??'';$('e_earn').value=r[3]??''}
   $('sheet').hidden=false;
 }
@@ -633,7 +635,7 @@ document.addEventListener('click',e=>{const d=e.target.closest('[data-edel]');if
 $('addbk').addEventListener('click',()=>{if(!cur)logIn();log.push({isNew:1,sid:cur.in,iso:nowLocal(),place:'',km:'',rmin:'',pm:n('pmin')+n('emin'),dk:n('pkm')+n('ekm'),fare:'',gross:'',net:0,toll:0,s:'—',mins:0});openEd('log',log.length-1);$('eft').textContent='Add a booking';$('e_del').hidden=true;$('e_fare').value='';$('e_earn').value='';$('e_net').value='';$('e_min').value='';$('e_km').value=''});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ed-t]');if(b){e.stopPropagation();openEd(b.dataset.edT,+b.dataset.edI)}});
 function edGas(){const x=log[edI],km=parseFloat($('e_km').value)||0,dk=(x.dk!=null?x.dk-(x.km||0):3)+km;return {dk,gas:n('kml')>0?dk/n('kml')*n('gas'):0}}
-function edNet(){if(edT!=='log')return;const e=parseFloat($('e_earn').value)||0;$('e_net').value=Math.round(e-edGas().gas)}
+function edNet(){if(edT!=='log')return;const e=parseFloat($('e_earn').value)||0;$('e_net').value=Math.round(e-edGas().gas-(+(log[edI]||{}).etoll||0))}
 $('e_fare').addEventListener('input',()=>{const f=parseFloat($('e_fare').value);if(!isNaN(f))$('e_earn').value=Math.round(toDrv(f));edNet()});
 $('e_earn').addEventListener('input',()=>{const e=parseFloat($('e_earn').value);if(edT==='log'&&!isNaN(e))$('e_fare').value=Math.round(toPax(e));edNet()});
 $('e_km').addEventListener('input',edNet);
@@ -643,7 +645,7 @@ $('ef').addEventListener('submit',e=>{
   e.preventDefault();const v=id=>parseFloat($(id).value);
   if(edT==='log'){const x=log[edI],G0=edGas();x.iso=$('e_when').value||x.iso;x.t=labelOf(x.iso);x.place=$('e_place').value.trim();x.km=isNaN(v('e_km'))?x.km:v('e_km');
     const rm=v('e_min');if(!isNaN(rm)){x.rmin=rm;x.mins=rm+(x.pm||0)}
-    const G=G0;x.dk=G.dk;x.gas=G.gas;if(!isNaN(v('e_fare')))x.fare=v('e_fare');if(!isNaN(v('e_earn')))x.gross=v('e_earn');x.net=(x.gross??0)-x.gas;x.toll=v('e_toll')||0;
+    const G=G0;x.dk=G.dk;x.gas=G.gas;if(!isNaN(v('e_fare')))x.fare=v('e_fare');if(!isNaN(v('e_earn')))x.gross=v('e_earn');fixEntry(x);x.toll=v('e_toll')||0;
     if(!x.mins)x.mins=(x.rmin||0)+(x.pm||0);x.ph=x.mins?x.net/(x.mins/60):0;delete x.isNew;store('gfc-log',log)}
   else{const r=HIST[edI];r[0]=$('e_when').value||r[0];r[1]=$('e_place').value.trim();r[2]=isNaN(v('e_km'))?null:v('e_km');if(!isNaN(v('e_earn')))r[3]=v('e_earn');store('gfc-hist',HIST)}
   closeEd();drawLog();drawHist();render();
@@ -671,7 +673,7 @@ $('add').addEventListener('click',()=>{
   if(!cur){cur={in:Date.now()-60000};store('gfc-cur',cur)}
   tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
   log.push({etoll:n('etoll')||0,sid:cur?cur.in:null,pm:n('pmin')+n('emin'),rmin:n('min'),toll:n('toll')||0,tS:tripDone&&tripDone.s,tP:tripDone&&tripDone.p,tE:tripDone&&tripDone.e,gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
-  store('gfc-log',log);$('toll').value=0;$('etoll').value=0;setManual(false);drawLog();drawHist();
+  fixEntry(log[log.length-1]);store('gfc-log',log);$('toll').value=0;$('etoll').value=0;setManual(false);drawLog();drawHist();
   const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent='Log booking',1500);
 });
 

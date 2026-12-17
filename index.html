@@ -15,8 +15,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0e0f12;--ink:#f1f2f4;--card:#191b20;--line:#2a2d35;--mute:#9aa0ab;--hot:#c6f432;--on:#111;--ok:#7bd88f;--bad:#ff5c7a;--bar:#000}
+:root{color-scheme:dark;--rev:#5ec8ff;--pax:#b79cff;--bg:#0e0f12;--ink:#f1f2f4;--card:#191b20;--line:#2a2d35;--mute:#9aa0ab;--hot:#c6f432;--on:#111;--ok:#7bd88f;--bad:#ff5c7a;--bar:#000}
 *{box-sizing:border-box;min-width:0}
+.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}
+.ln.rev span:last-child{color:var(--rev)}.ln.pax span:last-child{color:var(--pax)}
+.fare[data-m=drv] input,.fare[data-m=drv] label{color:var(--rev)}.fare[data-m=pax] input,.fare[data-m=pax] label{color:var(--pax)}
+#e_earn,label[for=e_earn],#l_earn{color:var(--rev)}#e_fare,label[for=e_fare]{color:var(--pax)}#e_net,label[for=e_net]{color:var(--hot)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:10px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -130,9 +135,9 @@ main{padding-block:14px 24px}
 .rt strong{display:block;font:700 17px "Space Grotesk",sans-serif}
 .rt .km{font-size:13px;color:var(--mute)}
 .ib{background:transparent;color:var(--ink);border:1px solid var(--line);min-width:42px;min-height:42px;padding:0;font-size:17px;flex:none}
-.rt .fr{font:700 24px "Space Grotesk",sans-serif;margin-top:10px}
+.rt .fr{font:700 24px "Space Grotesk",sans-serif;margin-top:10px;color:var(--pax)}
 .rt .fr span{font-size:15px;font-weight:500;color:var(--mute)}
-.rt .lbl{font-size:13px;color:var(--hot);font-weight:600}
+.rt .lbl{font-size:13px;color:var(--pax);font-weight:600}
 .rt .oth{font-size:13px;color:var(--mute);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .rform h3{margin:0 0 10px;font:700 18px "Space Grotesk",sans-serif}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -159,11 +164,11 @@ main{padding-block:14px 24px}
 .mh b{font:700 20px 'Space Grotesk',sans-serif}.mh span{font-size:13px;color:var(--mute)}
 .day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px;margin-bottom:10px}
 .dh{display:flex;justify-content:space-between;gap:8px;padding:10px 0 8px;border-bottom:1px solid var(--line)}
-.dh b{font-weight:700}.dh span{color:var(--mute);font-size:13px}.dh em{font-style:normal;font-weight:700;color:var(--hot)}
+.dh b{font-weight:700}.dh span{color:var(--mute);font-size:13px}.dh em{font-style:normal;font-weight:700;color:var(--rev)}
 .tr{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}.tr:last-child{border:0}
 .tr .tm{width:62px;flex:none;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .tr .pl{flex:1}.tr .pl b{display:block;font-weight:500;font-size:15px;line-height:1.3}.tr .pl span{font-size:12px;color:var(--mute)}
-.tr .am{text-align:right}.tr .am b{display:block;font:700 16px 'Space Grotesk',sans-serif}.tr .am span{font-size:12px;color:var(--mute)}
+.tr .am{text-align:right}.tr .am b{display:block;font:700 16px 'Space Grotesk',sans-serif;color:var(--rev)}.tr .am span{font-size:12px;color:var(--mute)}
 .tr .am span.lo{color:var(--bad)}
 .src{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;color:var(--mute)}
 .gasbox{display:flex;gap:12px;align-items:flex-end;margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line)}.gasbox>div{flex:1}.gasbox span{display:block;font-size:13px;color:var(--mute)}.gasbox b{display:block;font:700 26px 'Space Grotesk',sans-serif}.gasbox em{font-style:normal;font-size:12px;color:var(--mute)}.gasbox label{width:110px;flex:none}
@@ -196,7 +201,7 @@ main{padding-block:14px 24px}
 .duty button{min-height:40px;padding:0 16px;flex:none}.duty button.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
 .duty.on{border-color:var(--hot)}.duty.on i{width:10px;height:10px;border-radius:50%;background:var(--hot);flex:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--hot) 25%,transparent)}
 .prog .duty{margin-bottom:14px;background:var(--bg)}
-.next{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg)}.next b{display:block;font:700 20px 'Space Grotesk',sans-serif;color:var(--hot)}.next span{font-size:13px;color:var(--mute)}
+.next{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg)}.next b{display:block;font:700 20px 'Space Grotesk',sans-serif;color:var(--ink)}.next span{font-size:13px;color:var(--mute)}
 .shiftbox{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.shiftbox .d{font:700 26px 'Space Grotesk',sans-serif}.shiftbox .d small{font-size:14px;color:var(--mute);font-weight:500}
 .empty{color:var(--mute);font-size:14px;padding:8px 0}
 @media(prefers-reduced-motion:no-preference){.rt,.chip,.tabs button{transition:background .15s,border-color .15s}}
@@ -213,8 +218,9 @@ main{padding-block:14px 24px}
       <div class="rows" id="cabr"></div>
       <p class="note">LTFRB pick-up table by distance to rider (Grab pays you the flat fare above)</p>
       <div class="pk" id="cabk"></div>
+      <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 41</p>
+      <p class="note">App version 42</p>
     </div>
   </div>
 </header>
@@ -403,7 +409,7 @@ const isRush=()=>{const v=$('when').value,h=v?new Date(v).getHours():new Date().
 let qmode=load('gfc-qmode','drv');
 const toDrv=pf=>{const pick=n('pkf'),cf=Math.min(.95,n('com')/100);return (pf-pick)*(1-cf)+pick};
 const toPax=d=>{const pick=n('pkf'),cf=Math.min(.95,n('com')/100);return (d-pick)/(1-cf)+pick};
-function drawQm(){document.querySelectorAll('.qm [data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===qmode));$('farelbl').textContent=qmode==='drv'?'Driver earnings quoted (₱)':'Passenger fare quoted (₱)'}
+function drawQm(){document.querySelector('.fare').dataset.m=qmode;document.querySelectorAll('.qm [data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===qmode));$('farelbl').textContent=qmode==='drv'?'Driver earnings quoted (₱)':'Passenger fare quoted (₱)'}
 let trip=load('gfc-trip',null),tripDone=null;
 function drawTrip(){
   if(!$('tb1'))return;const now=Date.now(),c=x=>`<a href="#" data-trip="cancel">${x}</a>`;
@@ -443,7 +449,7 @@ function render(){
   else{tag='Fair';msg=c.surge<1.05?'Basically no surge.':'Legal, with surge on distance and time.'}
   const s=Math.max(0,c.surge),b=n('bnd');
   $('res').className='res'+(bad?' bad':'');
-  $('res').innerHTML=`<div class="rtop"><span class="tag">${tag}</span><span class="rng">${qmode==='drv'?'Fair earnings '+peso(toDrv(c.lo))+' to '+peso(toDrv(c.hi)):'Fair range '+peso(c.lo)+' to '+peso(c.hi)}</span></div>
+  $('res').innerHTML=`<div class="rtop"><span class="tag">${tag}</span><span class="rng">${qmode==='drv'?'Fair earnings <b class="c-rev">'+peso(toDrv(c.lo))+' to '+peso(toDrv(c.hi))+'</b>':'Fair fare <b class="c-pax">'+peso(c.lo)+' to '+peso(c.hi)+'</b>'}</span></div>
   <div class="big">${s.toFixed(2)}×<small> surge</small></div><p class="msg">${msg}</p>
   <div class="trio"><div><b>${peso(c.net)}</b><span>you keep</span></div><div><b>${peso(c.ph)}</b><span>per hour</span></div><div><b>${c.net>0?Math.ceil(b/c.net):'—'}</b><span>like this for boundary</span></div></div>${cmpHtml(c)}`;
   const r=c.r,sur=c.fare-r.b-c.dt-c.pick,pk=n('pkm'),ek=n('ekm');
@@ -451,7 +457,7 @@ function render(){
   $('br').innerHTML=
    grp('1 · Pick-up','to the rider: '+pk+' km, about '+n('pmin')+' min',[['Pick-up fare',peso(c.pick)]])+
    grp('2 · The ride','pick-up to drop-off: '+c.km+' km, '+c.mn+' min',[['Base fare',peso(r.b)],['Distance: '+c.km+' km × '+peso(r.k),peso(c.km*r.k)],['Time: '+c.mn+' min × '+peso(r.m),peso(c.mn*r.m)],['Surge ('+s.toFixed(2)+'×)',peso(sur)]])+
-   grp('3 · Your take','',[...(qmode==='drv'?[['Grab pays you (cut already taken)',peso(c.fare-c.comm),'tot'],['Passenger paid about',peso(c.fare)]]:[['Passenger pays',peso(c.fare),'tot'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut']]),['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],...(n('toll')>0?[['Toll (paid back to you)',peso(n('toll'))]]:[]),...(n('etoll')>0?[['Toll on empty drive','−'+peso(n('etoll')),'cut']]:[]),['You keep',peso(c.net),'keep']]);
+   grp('3 · Your take','',[...(qmode==='drv'?[['Grab pays you (cut already taken)',peso(c.fare-c.comm),'tot rev'],['Passenger paid about',peso(c.fare),'pax']]:[['Passenger pays',peso(c.fare),'tot pax'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut'],['Grab pays you',peso(c.fare-c.comm),'rev']]),['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],...(n('toll')>0?[['Toll (paid back to you)',peso(n('toll'))]]:[]),...(n('etoll')>0?[['Toll on empty drive','−'+peso(n('etoll')),'cut']]:[]),['You keep',peso(c.net),'keep']]);
   const o={};keep.forEach(k=>o[k]=$(k).value);store('gfc-set',o);
   drawLog();
 }
@@ -476,7 +482,7 @@ function cmpHtml(c){
   const usual=median(set.map(x=>x.pk)),mine=(c.fare-c.comm)/c.km,d=(mine-usual)/usual;
   const cls=d>=-0.1?'good':d>=-0.25?'meh':'poor';
   const word=d>=0.1?'Better than usual':d>=-0.1?'About your usual':d>=-0.25?'Below your usual':'Well below your usual';
-  return `<div class="cmp ${cls}"><b>${word}</b><span>${peso(mine)}/km on this booking vs your usual ${peso(usual)}/km (${lab}, ${set.length} trips)</span></div>`;
+  return `<div class="cmp ${cls}"><b>${word}</b><span><b class="c-rev" style="display:inline;font-size:13px">${peso(mine)}/km</b> Grab pays on this booking vs your usual <b class="c-rev" style="display:inline;font-size:13px">${peso(usual)}/km</b> (${lab}, ${set.length} trips)</span></div>`;
 }
 function drawRoutes(){
   const r=R[$('veh').value],rush=isRush();
@@ -548,10 +554,10 @@ function logOut(){
 }
 function sumHtml(x){
   const h=(x.out-x.in)/3.6e6,need=n('bnd')+n('goal');
-  const rows=[['Grab paid you',peso(x.gross??x.net)],['Tolls paid back to you',peso(x.toll||0)],['Gas used ('+x.km+' km'+(x.ekm?', incl. '+x.ekm+' km empty':'')+')','−'+peso(x.gas)],...(x.etoll?[['Tolls you paid on empty drives','−'+peso(x.etoll)]]:[]),['You kept',peso(x.net)],['Boundary',peso(n('bnd'))],['Take-home after boundary',peso(x.net-n('bnd'))]];
+  const rows=[['Grab paid you',peso(x.gross??x.net),'rev'],['Tolls paid back to you',peso(x.toll||0)],['Gas used ('+x.km+' km'+(x.ekm?', incl. '+x.ekm+' km empty':'')+')','−'+peso(x.gas)],...(x.etoll?[['Tolls you paid on empty drives','−'+peso(x.etoll)]]:[]),['You kept',peso(x.net),'keep'],['Boundary',peso(n('bnd'))],['Take-home after boundary',peso(x.net-n('bnd')),'keep']];
   return `<div class="sum"><div class="sh"><div><b>Shift summary</b><span>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})} · ${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)}</span></div><button type="button" class="ib" id="sumx" aria-label="Close summary">✕</button></div>
   <div class="trio"><div><b>${x.n}</b><span>bookings</span></div><div><b>${h>=0.25?peso(x.net/h):'—'}</b><span>per hour</span></div><div><b>${x.net>=need?'Hit':peso(need-x.net)}</b><span>${x.net>=need?'goal reached':'short of goal'}</span></div></div>
-  ${rows.map(r=>`<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}<p class="note">Fill up about ${peso(x.gas)} of gas for this shift.</p></div>`;
+  ${rows.map(r=>`<div class="ln ${r[2]||''}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}<p class="note">Fill up about ${peso(x.gas)} of gas for this shift.</p></div>`;
 }
 function drawShifts(){if(!$('shifts'))return;
   const sh=load('gfc-shifts',[]).slice().reverse();
@@ -580,7 +586,7 @@ function shiftHtml(I,short){
   const h=I.hrs<1?Math.max(1,Math.round(I.hrs*60))+' min':(Math.round(I.hrs*2)/2)+' h';
   const next=I.left>0?`<div class="next"><b>${I.bk} more booking${I.bk==1?'':'s'}</b><span>to hit ${peso(I.need)}, about ${h} at your ${I.fromData?'pace tonight':'usual pace'} (${peso(I.per)} kept per booking${I.S.length>=2?', one every '+Math.round(I.cyc)+' min':''})</span></div>`:`<div class="next done"><b>Goal reached</b><span>${peso(I.net-I.need)} over your ${peso(I.need)} target. Anything more is extra.</span></div>`;
   const tl=I.toll?`<p class="note" style="margin:6px 0 0">Tolls so far: ${peso(I.toll)} (paid back to you)</p>`:'';
-  return `${short?'':'<h2>This shift</h2>'}<div class="d">${peso(I.net)} <small>of ${peso(I.need)} · ${I.S.length} booking${I.S.length==1?'':'s'}</small></div>
+  return `${short?'':'<h2>This shift</h2>'}<div class="d"><span class="c-pro">${peso(I.net)}</span> <small>of ${peso(I.need)} · ${I.S.length} booking${I.S.length==1?'':'s'}</small></div>
   <div class="bar"><i class="b" style="width:${I.need?toB/I.need*100:0}%"></i><i class="g" style="width:${I.need?toG/I.need*100:0}%"></i></div>
   ${I.net<I.b?`<p class="note" style="margin:0">${peso(I.b-I.net)} left for the boundary, then ${peso(I.g)} for you.</p>`:I.left>0?`<p class="note" style="margin:0">Boundary covered. ${peso(I.left)} left to your take-home goal.</p>`:''}${next}${tl}`;
 }
@@ -592,11 +598,11 @@ function drawLog(){
   $('prog').innerHTML=dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div>`;
   $('shiftbox').hidden=!I.S.length;if(I.S.length)$('shiftbox').innerHTML=shiftHtml(I,true);
   const SL=I.S.slice().reverse();
-  $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li data-x="log:${i}" role="button" tabindex="0" aria-expanded="false"><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · ${peso(x.fare)} · ${x.s}×</span></div><div class="r"><b>${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-ed-t="log" data-ed-i="${i}" aria-label="Edit booking">✎</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Track one with Start booking, or use Log booking.</li>';
+  $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li data-x="log:${i}" role="button" tabindex="0" aria-expanded="false"><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · <span class="c-pax">${peso(x.fare)}</span> · ${x.s}×</span></div><div class="r"><b class="c-pro">${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-ed-t="log" data-ed-i="${i}" aria-label="Edit booking">✎</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Track one with Start booking, or use Log booking.</li>';
 }
 
 function openLog(){
-  const c=calc();$('lsum').textContent=(sel>-1?dirName(routes[sel])+' · ':'')+(qmode==='drv'?'Grab pays you '+peso(c.fare-c.comm):'Passenger fare '+peso(c.fare));
+  const c=calc();$('lsum').className='note '+(qmode==='drv'?'c-rev':'c-pax');$('lsum').textContent=(sel>-1?dirName(routes[sel])+' · ':'')+(qmode==='drv'?'Grab pays you '+peso(c.fare-c.comm):'Passenger fare '+peso(c.fare));
   $('l_when').value=$('when').value||nowLocal();$('l_pmin').value=n('pmin');$('l_min').value=n('min');$('l_km').value=n('km');$('l_toll').value=n('toll')||'';
   $('lsheet').hidden=false;
 }
@@ -693,13 +699,13 @@ function brkHtml(t,i){
     if(x.tS)h+=gh('Timeline')+row('Accepted',clock(x.tS))+(x.tP?row('Passenger in',clock(x.tP)):'')+(x.tE?row('Dropped off',clock(x.tE)):'');
     h+=gh('1 · Pick-up',pm!=null?pm+' min':'')+row('Pick-up fare',peso(n('pkf')));
     h+=gh('2 · The ride',[x.km?x.km+' km':'',rm!=null&&rm!==''?rm+' min':''].filter(Boolean).join(', '))+row('Surge',x.s&&x.s!=='—'?x.s+'×':'—');
-    h+=gh('3 · Your take')+row('Passenger paid',peso(pf))+row("Grab's cut",'−'+peso(cut),'cut')+row('Grab paid you',peso(gross),'tot')+(x.toll?row('Toll (paid back to you)',peso(x.toll)):'')+(x.etoll?row('Toll on empty drive','−'+peso(x.etoll),'cut'):'')+row('Gas'+(x.dk?' ('+(+x.dk).toFixed(1)+' km)':''),'−'+peso(x.gas||0),'cut')+row('You kept',peso(x.net),'keep');
+    h+=gh('3 · Your take')+row('Passenger paid',peso(pf),'pax')+row("Grab's cut",'−'+peso(cut),'cut')+row('Grab paid you',peso(gross),'tot rev')+(x.toll?row('Toll (paid back to you)',peso(x.toll)):'')+(x.etoll?row('Toll on empty drive','−'+peso(x.etoll),'cut'):'')+row('Gas'+(x.dk?' ('+(+x.dk).toFixed(1)+' km)':''),'−'+peso(x.gas||0),'cut')+row('You kept',peso(x.net),'keep');
     return h}
   const r=HIST[i];if(!r)return '';const gasE=r[2]&&n('kml')>0?(r[2]+3)/n('kml')*n('gas'):null;
   let h=gh('Imported from your Grab history');
-  if(r[4]!=null)h+=row('Passenger paid',peso(r[4]));
+  if(r[4]!=null)h+=row('Passenger paid',peso(r[4]),'pax');
   if(r[5]!=null)h+=row("Grab's fee",'−'+peso(r[5]),'cut')+row("Grab's cut",r[4]?((r[5]/(r[4]-15))*100).toFixed(1)+'%':'—');
-  h+=row('Grab paid you',peso(r[3]),'tot');
+  h+=row('Grab paid you',peso(r[3]),'tot rev');
   if(r[2])h+=row('Per km',peso(r[3]/r[2]))+row('Gas, estimated ('+(r[2]+3).toFixed(1)+' km)','−'+peso(gasE),'cut')+row('You kept, estimated',peso(r[3]-gasE),'keep');
   else h+=`<p class="note">Distance wasn't readable, so gas can't be worked out.</p>`;
   return h;
@@ -714,7 +720,7 @@ function drawHist(){
   if(!all.length){$('hsum').innerHTML='<h2>History</h2><p class="empty">No trips yet. Import your trips file, or log bookings from Check.</p><label class="impb">Import trips file<input type="file" id="himp" accept=".json,application/json" hidden></label>';$('hlist').innerHTML='';return}
   const tot=all.reduce((a,r)=>a+r[3],0),kmT=all.filter(r=>r[2]).reduce((a,r)=>a+r[2],0),eK=all.filter(r=>r[2]).reduce((a,r)=>a+r[3],0);
   const days=new Set(all.map(r=>r[0].slice(0,10)));
-  $('hsum').innerHTML=`<h2>All trips</h2><div class="d">${peso(tot)} <small>earned</small></div><div class="duo"><div><b>${all.length}</b><span>trips</span></div><div><b>${days.size}</b><span>days</span></div><div><b>${kmT?peso(eK/kmT):'—'}</b><span>per km</span></div></div><p class="note">${HIST.length?HIST.length+' trips imported from your Grab history, plus':'Trips'} bookings you log here. Earnings are what Grab paid you, before gas. Saved in this browser only.</p><label class="impb">${HIST.length?'Replace imported trips':'Import trips file'}<input type="file" id="himp" accept=".json,application/json" hidden></label>`;
+  $('hsum').innerHTML=`<h2>All trips</h2><div class="d"><span class="c-rev">${peso(tot)}</span> <small>Grab paid you</small></div><div class="duo"><div><b>${all.length}</b><span>trips</span></div><div><b>${days.size}</b><span>days</span></div><div><b>${kmT?peso(eK/kmT):'—'}</b><span>per km</span></div></div><p class="note">${HIST.length?HIST.length+' trips imported from your Grab history, plus':'Trips'} bookings you log here. Earnings are what Grab paid you, before gas. Saved in this browser only.</p><label class="impb">${HIST.length?'Replace imported trips':'Import trips file'}<input type="file" id="himp" accept=".json,application/json" hidden></label>`;
   const M={};all.forEach(r=>{const m=r[0].slice(0,7),d=r[0].slice(0,10);((M[m]=M[m]||{})[d]=M[m][d]||[]).push(r)});
   const fmtT=iso=>{const d=new Date(iso);return d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})};
   $('hlist').innerHTML=Object.keys(M).sort().reverse().map(m=>{

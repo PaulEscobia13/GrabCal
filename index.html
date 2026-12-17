@@ -17,6 +17,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0e0f12;--ink:#f1f2f4;--card:#191b20;--line:#2a2d35;--mute:#9aa0ab;--hot:#c6f432;--on:#111;--ok:#7bd88f;--bad:#ff5c7a;--bar:#000}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.d{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.1;margin:0}
@@ -55,7 +56,7 @@ main{padding-block:14px 24px}
   .sec{display:none}
   body[data-tab=check] #sCheck,body[data-tab=routes] #sRoutes,body[data-tab=today] #sToday,body[data-tab=history] #sHistory{display:grid}
   #sCheck .colL,#sCheck .colR{display:contents}
-  #chips{order:1}#selr{order:2}#res{order:3}#f{order:4}#money{order:5}
+  #duty{order:0}#chips{order:1}#selr{order:2}#res{order:3}#tripbar{order:0}#f{order:4}#money{order:5}
   .tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
   .tabs button{background:transparent;color:var(--mute);border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
   .tabs button svg{width:22px;height:22px}
@@ -160,6 +161,22 @@ main{padding-block:14px 24px}
 .tr .am span.lo{color:var(--bad)}
 .src{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;color:var(--mute)}
 .gasbox{display:flex;gap:12px;align-items:flex-end;margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line)}.gasbox>div{flex:1}.gasbox span{display:block;font-size:13px;color:var(--mute)}.gasbox b{display:block;font:700 26px 'Space Grotesk',sans-serif}.gasbox em{font-style:normal;font-size:12px;color:var(--mute)}.gasbox label{width:110px;flex:none}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet[hidden]{display:none}.sheet .card{width:min(520px,100%);max-height:85vh;overflow:auto}.sheet h3{margin:0 0 12px;font:700 19px 'Space Grotesk',sans-serif}
+.tr .ib{order:3;min-width:36px;min-height:36px;font-size:14px}
+.tl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);flex:none}.tl input{width:76px;min-height:40px;margin:0;padding:6px 8px}
+.tripbar{flex-wrap:wrap}.tripbar.on span{flex-basis:100%}.tripbar.on button{flex:1}
+.tripbar{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);border:1px dashed var(--line)}
+.tripbar span{flex:1;font-size:13px;color:var(--mute)}.tripbar b{display:block;font-size:15px;color:var(--ink)}.tripbar a{color:var(--mute)}
+.tripbar button{flex:none;min-height:44px}.tripbar.on{border:1px solid var(--hot)}.tripbar.ride{background:color-mix(in srgb,var(--hot) 10%,var(--card))}
+.qm{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-bottom:10px}
+.qm button{min-height:38px;background:transparent;color:var(--mute);font-size:14px;border-radius:9px}
+.qm button[aria-pressed=true]{background:var(--hot);color:var(--on)}
+.duty{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.duty span{flex:1;font-size:13px;color:var(--mute)}.duty b{display:block;font-size:15px;color:var(--ink)}
+.duty button{min-height:40px;padding:0 16px;flex:none}.duty button.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
+.duty.on{border-color:var(--hot)}.duty.on i{width:10px;height:10px;border-radius:50%;background:var(--hot);flex:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--hot) 25%,transparent)}
+.prog .duty{margin-bottom:14px;background:var(--bg)}
 .next{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg)}.next b{display:block;font:700 20px 'Space Grotesk',sans-serif;color:var(--hot)}.next span{font-size:13px;color:var(--mute)}
 .shiftbox{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.shiftbox .d{font:700 26px 'Space Grotesk',sans-serif}.shiftbox .d small{font-size:14px;color:var(--mute);font-weight:500}
 .empty{color:var(--mute);font-size:14px;padding:8px 0}
@@ -187,15 +204,17 @@ main{padding-block:14px 24px}
   <section class="sec" id="sCheck">
     <h2 class="h">Check a booking</h2>
     <div class="colL">
+      <div id="duty"></div>
       <div class="chips" id="chips" aria-label="Quick routes"></div>
       <div class="selr" id="selr" hidden></div>
       <form class="card" id="f">
         <div class="fields">
-          <div class="full fare"><label for="fare">Fare quoted (₱)</label><input id="fare" type="number" inputmode="decimal" value="329"></div>
+          <div class="full fare"><div class="qm" role="group" aria-label="What the quote shows"><button type="button" data-q="drv">Driver earnings</button><button type="button" data-q="pax">Passenger fare</button></div><label for="fare" id="farelbl">Fare quoted (₱)</label><input id="fare" type="number" inputmode="decimal" value="242"></div>
           <div><label for="km">Trip distance (km)</label><input id="km" type="number" inputmode="decimal" step="0.1" value="13.2"></div>
           <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="20"></div>
           <div><label for="pkm">To rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="1"></div>
           <div><label for="pmin">To rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="4"></div>
+          <div class="full"><label for="toll">Toll paid (₱, paid back to you)</label><input id="toll" type="number" inputmode="decimal" value="0"></div>
           <div><label for="ekm">Empty after (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="2"></div>
           <div><label for="emin">Empty after (min)</label><input id="emin" type="number" inputmode="decimal" value="6"></div>
           <div class="full"><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
@@ -205,6 +224,7 @@ main{padding-block:14px 24px}
     </div>
     <div class="colR">
       <div class="res" id="res"></div>
+      <div class="tripbar" id="tripbar"></div>
       <div class="card" id="money">
         <h2>Where the money goes</h2>
         <div id="br"></div>
@@ -242,6 +262,10 @@ main{padding-block:14px 24px}
       <div class="btns"><button type="button" class="ghost" id="clr">Clear log</button></div>
     </div>
     <div class="card">
+      <h2>Past shifts</h2>
+      <ul class="log" id="shifts"></ul>
+    </div>
+    <div class="card">
       <h2>Your car and boundary</h2>
       <div class="fields">
         <div><label for="com">Grab's cut (%)</label><input id="com" type="number" inputmode="decimal" step="0.1" value="26.4"></div>
@@ -261,6 +285,22 @@ main{padding-block:14px 24px}
     <div id="hlist"></div>
   </section>
 </main>
+<div class="sheet" id="sheet" hidden>
+  <form class="card" id="ef">
+    <h3 id="eft">Edit booking</h3>
+    <div class="fields">
+      <div class="full"><label for="e_when">Date and time</label><input id="e_when" type="datetime-local"></div>
+      <div class="full"><label for="e_place">Route or pick-up</label><input id="e_place"></div>
+      <div><label for="e_km">Distance (km)</label><input id="e_km" type="number" step="0.01" inputmode="decimal"></div>
+      <div data-only="log"><label for="e_min">Trip time (min)</label><input id="e_min" type="number" inputmode="decimal"></div>
+      <div data-only="log"><label for="e_fare">Passenger fare (₱)</label><input id="e_fare" type="number" inputmode="decimal"></div>
+      <div><label for="e_earn" id="e_earnl">Grab paid you (₱)</label><input id="e_earn" type="number" inputmode="decimal"></div>
+      <div data-only="log"><label for="e_net">You kept after gas (₱)</label><input id="e_net" type="number" inputmode="decimal"></div>
+      <div data-only="log"><label for="e_toll">Toll (₱)</label><input id="e_toll" type="number" inputmode="decimal"></div>
+    </div>
+    <div class="btns"><button type="submit" class="grow">Save</button><button type="button" class="ghost" id="e_cancel">Cancel</button><button type="button" class="ghost del" id="e_del">Delete</button></div>
+  </form>
+</div>
 
 <nav class="tabs" role="tablist" aria-label="Sections">
   <button type="button" role="tab" data-t="check" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Check</button>
@@ -291,7 +331,7 @@ const tickNow=()=>{if(whenManual)return;const v=nowLocal();if($('when').value!==
 function isRushAt(v){const h=v?new Date(v).getHours():new Date().getHours();return (h>=7&&h<10)||(h>=16&&h<20)}
 function setManual(m){whenManual=m;$('wstate').textContent=m?'Set by you':'Live: now';$('wnow').hidden=!m;if(!m){$('when').value=nowLocal();drawRoutes()}}
 $('when').value=nowLocal();
-setInterval(tickNow,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickNow()});
+setInterval(()=>{tickNow();if(document.activeElement?.id!=='tolltrip')drawTrip();if(cur&&$('duty'))$('duty').innerHTML=dutyHtml()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickNow()});
 
 const START=[['Makati','BGC',6,12,35,0],['Makati','Better Living',13.2,20,58,0],['BGC','Better Living',14,22,58,0],['Makati','Sukat',16,22,65,0],['BGC','Sukat',16.5,25,60,0],['Makati','Alabang',20,25,75,0],['BGC','Alabang',18.5,25,70,0]];
 let routes=load('gfc-routes2',null)||START.map(r=>r.slice()),sel=-1,editing=-1,delArm=false;
@@ -302,9 +342,30 @@ saveR();
 const dirName=x=>x[5]?x[1]+' → '+x[0]:x[0]+' → '+x[1];
 const isRush=()=>{const v=$('when').value,h=v?new Date(v).getHours():new Date().getHours();return (h>=7&&h<10)||(h>=16&&h<20)};
 
+let qmode=load('gfc-qmode','drv');
+const toDrv=pf=>{const pick=n('pkf'),cf=Math.min(.95,n('com')/100);return (pf-pick)*(1-cf)+pick};
+const toPax=d=>{const pick=n('pkf'),cf=Math.min(.95,n('com')/100);return (d-pick)/(1-cf)+pick};
+function drawQm(){document.querySelectorAll('.qm [data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===qmode));$('farelbl').textContent=qmode==='drv'?'Driver earnings quoted (₱)':'Passenger fare quoted (₱)'}
+let trip=load('gfc-trip',null),tripDone=null;
+function drawTrip(){
+  const el=$('tripbar');if(!el)return;
+  if(!trip){el.className='tripbar';el.innerHTML=`<span><b>Track this booking</b>Tap when you accept, to time the real trip.</span><button type="button" data-trip="start">Start booking</button>`;return}
+  const now=Date.now();
+  if(!trip.p){el.className='tripbar on';el.innerHTML=`<span><b>Going to pick-up · ${hm(now-trip.s)}</b>Accepted ${clock(trip.s)}. <a href="#" data-trip="cancel">Cancel</a></span><button type="button" data-trip="pick">Passenger in</button>`;return}
+  el.className='tripbar on ride';el.innerHTML=`<span><b>On trip · ${hm(now-trip.p)}</b>Pick-up took ${hm(trip.p-trip.s)}. <a href="#" data-trip="cancel">Cancel</a></span><label class="tl">Toll ₱<input id="tolltrip" type="number" inputmode="decimal" value="${n('toll')||''}" placeholder="0"></label><button type="button" data-trip="end">End booking</button>`;
+}
+document.addEventListener('input',e=>{if(e.target.id==='tolltrip'){$('toll').value=e.target.value;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.preventDefault();const a=b.dataset.trip,now=Date.now();
+  if(a==='start'){trip={s:now};if(!cur)logIn(now)}
+  else if(a==='pick'&&trip){trip.p=now}
+  else if(a==='cancel'){trip=null}
+  else if(a==='end'&&trip){const p=trip.p||trip.s;$('pmin').value=trip.p?Math.max(1,Math.round((trip.p-trip.s)/60000)):0;$('min').value=Math.max(1,Math.round((now-p)/60000));
+    const d=new Date(trip.s);$('when').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());whenManual=true;
+    tripDone={s:trip.s,p:trip.p||null,e:now};trip=null;store('gfc-trip',null);render();$('add').click();tripDone=null}
+  store('gfc-trip',trip);drawTrip()});
 function calc(){
-  const r=R[$('veh').value],km=n('km'),mn=n('min'),pkm=n('pkm'),fare=n('fare');
-  const pick=n('pkf');
+  const r=R[$('veh').value],km=n('km'),mn=n('min'),pkm=n('pkm');
+  const pick=n('pkf'),cf=Math.min(.95,n('com')/100),raw=n('fare'),fare=qmode==='drv'?(raw>0?(raw-pick)/(1-cf)+pick:0):raw;
   const dt=km*r.k+mn*r.m,lo=r.b+dt+pick,hi=r.b+dt*2+pick;
   const surge=dt>0?(fare-r.b-pick)/dt:0;
   const comm=Math.max(0,fare-pick)*n('com')/100;
@@ -321,7 +382,7 @@ function render(){
   else{tag='Fair';msg=c.surge<1.05?'Basically no surge.':'Legal, with surge on distance and time.'}
   const s=Math.max(0,c.surge),b=n('bnd');
   $('res').className='res'+(bad?' bad':'');
-  $('res').innerHTML=`<div class="rtop"><span class="tag">${tag}</span><span class="rng">Fair range ${peso(c.lo)} to ${peso(c.hi)}</span></div>
+  $('res').innerHTML=`<div class="rtop"><span class="tag">${tag}</span><span class="rng">${qmode==='drv'?'Fair earnings '+peso(toDrv(c.lo))+' to '+peso(toDrv(c.hi)):'Fair range '+peso(c.lo)+' to '+peso(c.hi)}</span></div>
   <div class="big">${s.toFixed(2)}×<small> surge</small></div><p class="msg">${msg}</p>
   <div class="trio"><div><b>${peso(c.net)}</b><span>you keep</span></div><div><b>${peso(c.ph)}</b><span>per hour</span></div><div><b>${c.net>0?Math.ceil(b/c.net):'—'}</b><span>like this for boundary</span></div></div>${cmpHtml(c)}`;
   const r=c.r,sur=c.fare-r.b-c.dt-c.pick,pk=n('pkm'),ek=n('ekm');
@@ -329,7 +390,7 @@ function render(){
   $('br').innerHTML=
    grp('1 · Pick-up','to the rider: '+pk+' km, about '+n('pmin')+' min',[['Pick-up fare',peso(c.pick)]])+
    grp('2 · The ride','pick-up to drop-off: '+c.km+' km, '+c.mn+' min',[['Base fare',peso(r.b)],['Distance: '+c.km+' km × '+peso(r.k),peso(c.km*r.k)],['Time: '+c.mn+' min × '+peso(r.m),peso(c.mn*r.m)],['Surge ('+s.toFixed(2)+'×)',peso(sur)]])+
-   grp('3 · Your take','',[['Passenger pays',peso(c.fare),'tot'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut'],['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],['You keep',peso(c.net),'keep']]);
+   grp('3 · Your take','',[...(qmode==='drv'?[['Grab pays you (cut already taken)',peso(c.fare-c.comm),'tot'],['Passenger paid about',peso(c.fare)]]:[['Passenger pays',peso(c.fare),'tot'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut']]),['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],...(n('toll')>0?[['Toll (paid back to you)',peso(n('toll'))]]:[]),['You keep',peso(c.net),'keep']]);
   const o={};keep.forEach(k=>o[k]=$(k).value);store('gfc-set',o);
   drawLog();
 }
@@ -370,7 +431,7 @@ function drawRoutes(){
     <div class="oth">${rush?'Off-peak':'Rush hour'}: ${peso(lo(om))} to ${peso(hi(om))}</div></div>`}).join(''):'<p class="empty">No routes yet. Tap “Add route” to save one.</p>';
 }
 
-function loadRoute(i){sel=i;const x=routes[i];$('km').value=x[2];$('min').value=isRush()?x[4]:x[3];$('fare').value=Math.round(calc().lo);render();drawRoutes()}
+function loadRoute(i){sel=i;const x=routes[i];$('km').value=x[2];$('min').value=isRush()?x[4]:x[3];$('fare').value=Math.round(qmode==='drv'?toDrv(calc().lo):calc().lo);render();drawRoutes()}
 function tab(t){document.body.dataset.tab=t;document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));try{localStorage.setItem('gfc-tab',t)}catch(e){};scrollTo(0,0)}
 function focusFare(){const f=$('fare');f.focus({preventScroll:true});f.select()}
 
@@ -409,7 +470,25 @@ $('routes').addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.ta
 $('chips').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){loadRoute(+c.dataset.c);focusFare()}});
 $('selr').addEventListener('click',e=>{if(e.target.closest('#selx')){sel=-1;drawRoutes()}});
 
-function shiftStart(){const v=load('gfc-shift',null);return v||Date.now()-12*3600e3}
+let cur=load('gfc-cur',null);
+try{if(!localStorage.getItem('gfc-mig-duty')){const old=load('gfc-shift',null);if(old&&!cur){cur={in:old};store('gfc-cur',cur)}localStorage.setItem('gfc-mig-duty','1')}}catch(e){}
+function shiftStart(){return cur?Math.floor(cur.in/60000)*60000:Infinity}
+const hm=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+' min':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
+const clock=t=>new Date(t).toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'});
+function dutyHtml(){
+  if(!cur)return `<div class="duty"><span><b>Off shift</b> Log in when you start driving.</span><button type="button" data-duty="in">Log in</button></div>`;
+  return `<div class="duty on"><i></i><span><b>On shift</b> since ${clock(cur.in)} · ${hm(Date.now()-cur.in)}</span><button type="button" class="ghost" data-duty="out">Log out</button></div>`;
+}
+function logIn(t){cur={in:t||Date.now()};store('gfc-cur',cur);drawLog()}
+function logOut(){
+  const I=shiftInfo(),out=Date.now(),sh=load('gfc-shifts',[]);
+  sh.push({in:cur.in,out,net:Math.round(I.net),n:I.S.length,km:+I.dk.toFixed(1),gas:Math.round(I.gasP)});
+  store('gfc-shifts',sh);cur=null;store('gfc-cur',null);drawLog();
+}
+function drawShifts(){
+  const sh=load('gfc-shifts',[]).slice().reverse();
+  $('shifts').innerHTML=sh.length?sh.map(x=>{const h=(x.out-x.in)/3.6e6;return `<li><div class="l"><b>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b><span>${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)} · ${x.n} booking${x.n==1?'':'s'} · gas ${peso(x.gas)}</span></div><div class="r"><b>${peso(x.net)}</b><span>${h>0?peso(x.net/h)+'/hr':''}</span></div></li>`}).join(''):'<li class="empty">No finished shifts yet. Log in when you start and log out when you head home.</li>';
+}
 function shiftLog(){const st=shiftStart();return log.map((x,i)=>Object.assign({i},x)).filter(x=>x.iso&&new Date(x.iso).getTime()>=st)}
 function typicalNet(){const H=(typeof HIST!=='undefined'?HIST:[]).filter(r=>r[2]&&r[3]);if(!H.length)return 350;const e=median(H.map(r=>r[3])),k=median(H.map(r=>r[2]));return e-(n('kml')>0?(k+3)/n('kml')*n('gas'):0)}
 function shiftInfo(){
@@ -430,12 +509,42 @@ function shiftHtml(I,short){
 }
 function drawLog(){
   const I=shiftInfo();
-  $('prog').innerHTML=shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div><div class="btns"><button type="button" class="ghost" id="newshift">Start new shift</button></div>`;
+  $('duty').innerHTML=dutyHtml();drawShifts();
+  if(!cur){$('prog').innerHTML=dutyHtml()+'<p class="note">Your progress, bookings left and gas to top up show here once you log in.</p>';$('shiftbox').hidden=true;$('log').innerHTML='<li class="empty">Not on shift.</li>';return}
+  $('prog').innerHTML=dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div>`;
   $('shiftbox').hidden=!I.S.length;if(I.S.length)$('shiftbox').innerHTML=shiftHtml(I,true);
   const SL=I.S.slice().reverse();
-  $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · ${peso(x.fare)} · ${x.s}×</span></div><div class="r"><b>${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-i="${i}" aria-label="Remove booking">✕</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Check one and tap “Add to today\'s log”.</li>';
+  $('log').innerHTML=SL.length?SL.map(x=>{const i=x.i;return `<li><div class="l"><b>${esc(x.t)}</b><span>${x.km} km · ${peso(x.fare)} · ${x.s}×</span></div><div class="r"><b>${peso(x.net)}</b><span>${peso(x.ph)}/hr</span></div><button type="button" class="ib" data-ed-t="log" data-ed-i="${i}" aria-label="Edit booking">✎</button></li>`}).join(''):'<li class="empty">No bookings this shift yet. Check one and tap “Add to today\'s log”.</li>';
 }
 
+let edT=null,edI=-1,edArm=false;
+const isoOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const labelOf=iso=>{const w=new Date(iso);return w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})};
+function openEd(t,i){
+  edT=t;edI=i;edArm=false;$('e_del').textContent='Delete';$('e_del').classList.remove('arm');
+  document.querySelectorAll('#ef [data-only]').forEach(d=>d.hidden=d.dataset.only!==t);
+  if(t==='log'){const x=log[i];$('eft').textContent='Edit logged booking';$('e_when').value=x.iso||'';$('e_place').value=x.place||'';$('e_km').value=x.km??'';$('e_min').value=x.rmin??Math.max(0,(x.mins||0)-(x.pm||0));$('e_fare').value=Math.round(x.fare||0);$('e_earn').value=Math.round(x.gross??0);$('e_net').value=Math.round(x.net||0);$('e_toll').value=x.toll||0}
+  else{const r=HIST[i];$('eft').textContent='Edit imported trip';$('e_when').value=r[0];$('e_place').value=r[1]||'';$('e_km').value=r[2]??'';$('e_earn').value=r[3]??''}
+  $('sheet').hidden=false;
+}
+function closeEd(){$('sheet').hidden=true;edT=null}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ed-t]');if(b){e.stopPropagation();openEd(b.dataset.edT,+b.dataset.edI)}});
+$('e_cancel').addEventListener('click',closeEd);
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeEd()});
+$('ef').addEventListener('submit',e=>{
+  e.preventDefault();const v=id=>parseFloat($(id).value);
+  if(edT==='log'){const x=log[edI];x.iso=$('e_when').value||x.iso;x.t=labelOf(x.iso);x.place=$('e_place').value.trim();x.km=isNaN(v('e_km'))?x.km:v('e_km');
+    const rm=v('e_min');if(!isNaN(rm)){x.rmin=rm;x.mins=rm+(x.pm||0)}
+    if(!isNaN(v('e_fare')))x.fare=v('e_fare');if(!isNaN(v('e_earn')))x.gross=v('e_earn');if(!isNaN(v('e_net')))x.net=v('e_net');x.toll=v('e_toll')||0;
+    x.ph=x.mins?x.net/(x.mins/60):x.ph;store('gfc-log',log)}
+  else{const r=HIST[edI];r[0]=$('e_when').value||r[0];r[1]=$('e_place').value.trim();r[2]=isNaN(v('e_km'))?null:v('e_km');if(!isNaN(v('e_earn')))r[3]=v('e_earn');store('gfc-hist',HIST)}
+  closeEd();drawLog();drawHist();render();
+});
+$('e_del').addEventListener('click',()=>{
+  if(!edArm){edArm=true;$('e_del').textContent='Tap again to delete';$('e_del').classList.add('arm');return}
+  if(edT==='log')log.splice(edI,1),store('gfc-log',log);else HIST.splice(edI,1),store('gfc-hist',HIST);
+  closeEd();drawLog();drawHist();render();
+});
 function drawCab(){
   const v=$('veh'),r=R[v.value];
   $('cabt').textContent=v.selectedOptions[0].textContent+' fare matrix';
@@ -446,18 +555,22 @@ $('cabb').addEventListener('click',()=>{const o=$('cabp').hidden;$('cabp').hidde
 document.addEventListener('click',e=>{if(!$('cabp').hidden&&!e.target.closest('#cabp,#cabb')){$('cabp').hidden=true;$('cabb').setAttribute('aria-expanded',false)}});
 
 $('prog').addEventListener('change',e=>{if(e.target.id==='homekm'){store('gfc-home',parseFloat(e.target.value)||0);drawLog()}});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-duty]');if(!d)return;if(d.dataset.duty==='in'){logIn();return}if(d.dataset.arm){logOut()}else{d.dataset.arm=1;d.textContent='Tap again to log out';d.classList.add('arm');setTimeout(()=>{if(d.isConnected){delete d.dataset.arm;d.textContent='Log out';d.classList.remove('arm')}},3000)}});
 $('prog').addEventListener('click',e=>{if(e.target.id!=='newshift')return;const bt=e.target;if(bt.dataset.arm){store('gfc-shift',Date.now());drawLog()}else{bt.dataset.arm=1;bt.textContent='Tap again to start a new shift';setTimeout(()=>{if(bt.isConnected){delete bt.dataset.arm;bt.textContent='Start new shift'}},3000)}});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
 $('add').addEventListener('click',()=>{
+  if(!cur){cur={in:Date.now()-60000};store('gfc-cur',cur)}
   tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
-  log.push({gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
-  store('gfc-log',log);setManual(false);drawLog();drawHist();
+  log.push({pm:n('pmin')+n('emin'),rmin:n('min'),toll:n('toll')||0,tS:tripDone&&tripDone.s,tP:tripDone&&tripDone.p,tE:tripDone&&tripDone.e,gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
+  store('gfc-log',log);$('toll').value=0;setManual(false);drawLog();drawHist();
   const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent="Add to today's log",1500);
 });
-$('log').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d){log.splice(+d.dataset.i,1);store('gfc-log',log);drawLog()}});
+
 let clrArm=false;
 $('clr').addEventListener('click',()=>{if(!clrArm){clrArm=true;$('clr').textContent='Tap again to clear';setTimeout(()=>{clrArm=false;$('clr').textContent='Clear log'},3000);return}clrArm=false;$('clr').textContent='Clear log';log=[];store('gfc-log',log);drawLog()});
 $('f').addEventListener('submit',e=>e.preventDefault());
+document.querySelector('.qm').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||b.dataset.q===qmode)return;const v=n('fare');if(v>0)$('fare').value=Math.round(b.dataset.q==='drv'?toDrv(v):toPax(v));qmode=b.dataset.q;store('gfc-qmode',qmode);drawQm();drawTrip();render()});
+drawQm();
 ids.forEach(id=>$(id).addEventListener('input',render));
 ['km','min'].forEach(id=>$(id).addEventListener('input',()=>{if(sel>-1){sel=-1;drawRoutes()}}));
 $('veh').addEventListener('change',()=>{drawRoutes();drawCab()});
@@ -468,8 +581,8 @@ $('wnow').addEventListener('click',()=>setManual(false));
 
 let HIST=[];
 function drawHist(){
-  const own=log.filter(x=>x.iso).map(x=>[x.iso,x.place||'Logged booking',x.km,Math.round(x.net),x.fare,null,1]);
-  const all=HIST.map(r=>r.concat(0)).concat(own).sort((a,b)=>b[0].localeCompare(a[0]));
+  const own=log.map((x,i)=>[x.iso,x.place||'Logged booking',x.km,Math.round(x.gross!=null?x.gross:x.net),x.fare,null,1,i]).filter(r=>r[0]);
+  const all=HIST.map((r,i)=>r.slice(0,6).concat(0,i)).concat(own).sort((a,b)=>b[0].localeCompare(a[0]));
   if(!all.length){$('hsum').innerHTML='<h2>History</h2><p class="empty">No trips yet. Import your trips file, or log bookings from Check.</p><label class="impb">Import trips file<input type="file" id="himp" accept=".json,application/json" hidden></label>';$('hlist').innerHTML='';return}
   const tot=all.reduce((a,r)=>a+r[3],0),kmT=all.filter(r=>r[2]).reduce((a,r)=>a+r[2],0),eK=all.filter(r=>r[2]).reduce((a,r)=>a+r[3],0);
   const days=new Set(all.map(r=>r[0].slice(0,10)));
@@ -481,7 +594,7 @@ function drawHist(){
     return `<div class="mon"><div class="mh"><b>${mn.toLocaleDateString('en-PH',{month:'long',year:'numeric'})}</b><span>${mt.length} trips · ${peso(mt.reduce((a,r)=>a+r[3],0))}</span></div>`+
     Object.keys(ds).sort().reverse().map(d=>{const rs=ds[d],dd=new Date(d+'T12:00');
       return `<div class="day"><div class="dh"><div><b>${dd.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b> <span>· ${rs.length} trip${rs.length>1?'s':''}</span></div><em>${peso(rs.reduce((a,r)=>a+r[3],0))}</em></div>`+
-      rs.map(r=>{const pk=r[2]?r[3]/r[2]:0;return `<div class="tr"><div class="tm">${fmtT(r[0])}</div><div class="pl"><b>${esc(r[1])}${r[6]?'<span class="src">logged</span>':''}</b><span>${r[2]?r[2]+' km':'distance not shown'}${r[5]!=null?' · Grab took '+peso(r[5]):''}</span></div><div class="am"><b>${peso(r[3])}</b><span class="${pk&&pk<25?'lo':''}">${pk?peso(pk)+'/km':''}</span></div></div>`}).join('')+`</div>`}).join('')+`</div>`}).join('');
+      rs.map(r=>{const pk=r[2]?r[3]/r[2]:0;return `<div class="tr"><div class="tm">${fmtT(r[0])}</div><div class="pl"><b>${esc(r[1])}${r[6]?'<span class="src">logged</span>':''}</b><span>${r[2]?r[2]+' km':'distance not shown'}${r[5]!=null?' · Grab took '+peso(r[5]):''}</span></div><button type="button" class="ib" data-ed-t="${r[6]?'log':'hist'}" data-ed-i="${r[7]}" aria-label="Edit trip">✎</button><div class="am"><b>${peso(r[3])}</b><span class="${pk&&pk<25?'lo':''}">${pk?peso(pk)+'/km':''}</span></div></div>`}).join('')+`</div>`}).join('')+`</div>`}).join('');
 }
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});

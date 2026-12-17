@@ -165,6 +165,10 @@ main{padding-block:14px 24px}
 .sheet[hidden]{display:none}.sheet .card{width:min(520px,100%);max-height:85vh;overflow:auto}.sheet h3{margin:0 0 12px;font:700 19px 'Space Grotesk',sans-serif}
 .tr .ib{order:3;min-width:36px;min-height:36px;font-size:14px}
 .tl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);flex:none}.tl input{width:76px;min-height:40px;margin:0;padding:6px 8px}
+.tstep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.tstep>span,.tstep .tdone span,.tlive span{font-size:13px;color:var(--mute)}
+.tstep .go{flex:1 1 100%;min-height:50px;font-size:17px}
+.tdone,.tlive{flex:1}.tdone b,.tlive b{display:block;font-size:15px}.tdone b{color:var(--mute);font-weight:600}.tlive b{color:var(--hot)}.tdone a{color:var(--mute)}
 .tripbar{flex-wrap:wrap}.tripbar.on span{flex-basis:100%}.tripbar.on button{flex:1}
 .tripbar{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);border:1px dashed var(--line)}
 .tripbar span{flex:1;font-size:13px;color:var(--mute)}.tripbar b{display:block;font-size:15px;color:var(--ink)}.tripbar a{color:var(--mute)}
@@ -215,13 +219,16 @@ main{padding-block:14px 24px}
         <div class="fields">
           <div class="full step">1 · Quote</div>
           <div class="full fare"><div class="qm" role="group" aria-label="What the quote shows"><button type="button" data-q="drv">Driver earnings</button><button type="button" data-q="pax">Passenger fare</button></div><label for="fare" id="farelbl">Fare quoted (₱)</label><input id="fare" type="number" inputmode="decimal" value="242"></div>
+          <div class="full tstep" id="tb1"></div>
           <div class="full step">2 · Pick-up</div>
           <div><label for="pkm">Distance to rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="1"></div>
           <div><label for="pmin">Time to rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="4"></div>
+          <div class="full tstep" id="tb2"></div>
           <div class="full step">3 · Trip</div>
           <div><label for="km">Trip distance (km)</label><input id="km" type="number" inputmode="decimal" step="0.1" value="13.2"></div>
           <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="20"></div>
           <div class="full"><label for="toll">Toll paid (₱, paid back to you)</label><input id="toll" type="number" inputmode="decimal" value="0"></div>
+          <div class="full tstep" id="tb3"></div>
           <div class="full step">4 · Empty drive after</div>
           <div><label for="ekm">Distance (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="2"></div>
           <div><label for="emin">Time (min)</label><input id="emin" type="number" inputmode="decimal" value="6"></div>
@@ -233,7 +240,6 @@ main{padding-block:14px 24px}
     </div>
     <div class="colR">
       <div class="res" id="res"></div>
-      <div class="tripbar" id="tripbar"></div>
       <div class="card" id="money">
         <h2>Where the money goes</h2>
         <div id="br"></div>
@@ -340,7 +346,7 @@ const tickNow=()=>{if(whenManual)return;const v=nowLocal();if($('when').value!==
 function isRushAt(v){const h=v?new Date(v).getHours():new Date().getHours();return (h>=7&&h<10)||(h>=16&&h<20)}
 function setManual(m){whenManual=m;$('wstate').textContent=m?'Set by you':'Live: now';$('wnow').hidden=!m;if(!m){$('when').value=nowLocal();drawRoutes()}}
 $('when').value=nowLocal();
-setInterval(()=>{tickNow();if(document.activeElement?.id!=='tolltrip')drawTrip();if(cur&&$('duty'))$('duty').innerHTML=dutyHtml()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickNow()});
+setInterval(()=>{tickNow();drawTrip();if(cur&&$('duty'))$('duty').innerHTML=dutyHtml()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickNow()});
 
 const START=[['Makati','BGC',6,12,35,0],['Makati','Better Living',13.2,20,58,0],['BGC','Better Living',14,22,58,0],['Makati','Sukat',16,22,65,0],['BGC','Sukat',16.5,25,60,0],['Makati','Alabang',20,25,75,0],['BGC','Alabang',18.5,25,70,0]];
 let routes=load('gfc-routes2',null)||START.map(r=>r.slice()),sel=-1,editing=-1,delArm=false;
@@ -357,11 +363,14 @@ const toPax=d=>{const pick=n('pkf'),cf=Math.min(.95,n('com')/100);return (d-pick
 function drawQm(){document.querySelectorAll('.qm [data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===qmode));$('farelbl').textContent=qmode==='drv'?'Driver earnings quoted (₱)':'Passenger fare quoted (₱)'}
 let trip=load('gfc-trip',null),tripDone=null;
 function drawTrip(){
-  const el=$('tripbar');if(!el)return;
-  if(!trip){el.className='tripbar';el.innerHTML=`<span><b>Track this booking</b>Tap when you accept, to time the real trip.</span><button type="button" data-trip="start">Start booking</button>`;return}
-  const now=Date.now();
-  if(!trip.p){el.className='tripbar on';el.innerHTML=`<span><b>Going to pick-up · ${hm(now-trip.s)}</b>Accepted ${clock(trip.s)}. <a href="#" data-trip="cancel">Cancel</a></span><button type="button" data-trip="pick">Passenger in</button>`;return}
-  el.className='tripbar on ride';el.innerHTML=`<span><b>On trip · ${hm(now-trip.p)}</b>Pick-up took ${hm(trip.p-trip.s)}. <a href="#" data-trip="cancel">Cancel</a></span><label class="tl">Toll ₱<input id="tolltrip" type="number" inputmode="decimal" value="${n('toll')||''}" placeholder="0"></label><button type="button" data-trip="end">End booking</button>`;
+  if(!$('tb1'))return;const now=Date.now(),c=x=>`<a href="#" data-trip="cancel">${x}</a>`;
+  let t1,t2='',t3='';
+  if(!trip)t1=`<button type="button" class="go" data-trip="start">Start booking</button><span>Tap when you accept. It times the pick-up and the ride for you.</span>`;
+  else t1=`<div class="tdone"><b>Accepted ${clock(trip.s)}</b><span>${c('Cancel booking')}</span></div>`;
+  if(trip&&!trip.p)t2=`<div class="tlive"><b>Going to pick-up · ${hm(now-trip.s)}</b></div><button type="button" class="go" data-trip="pick">Passenger in</button>`;
+  else if(trip&&trip.p)t2=`<div class="tdone"><b>Pick-up took ${hm(trip.p-trip.s)}</b></div>`;
+  if(trip&&trip.p)t3=`<div class="tlive"><b>On trip · ${hm(now-trip.p)}</b><span>Add the toll above if you paid one.</span></div><button type="button" class="go" data-trip="end">End booking</button>`;
+  $('tb1').innerHTML=t1;$('tb2').innerHTML=t2;$('tb2').hidden=!t2;$('tb3').innerHTML=t3;$('tb3').hidden=!t3;
 }
 document.addEventListener('input',e=>{if(e.target.id==='tolltrip'){$('toll').value=e.target.value;render()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.preventDefault();const a=b.dataset.trip,now=Date.now();

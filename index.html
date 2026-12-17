@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:dark;--rev:#5ec8ff;--pax:#b79cff;--bg:#0e0f12;--ink:#f1f2f4;--card:#191b20;--line:#2a2d35;--mute:#9aa0ab;--hot:#c6f432;--on:#111;--ok:#7bd88f;--bad:#ff5c7a;--bar:#000}
 *{box-sizing:border-box;min-width:0}
-.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}
+.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}.c-cut{color:var(--bad)!important}
 .ln.rev span:last-child{color:var(--rev)}.ln.pax span:last-child{color:var(--pax)}
 .fare[data-m=drv] input,.fare[data-m=drv] label{color:var(--rev)}.paxf input,.paxf label{color:var(--pax)}.fare[data-m=pax] input,.fare[data-m=pax] label{color:var(--pax)}
 #e_earn,label[for=e_earn],#l_earn{color:var(--rev)}#e_fare,label[for=e_fare]{color:var(--pax)}#e_net,label[for=e_net]{color:var(--hot)}
@@ -224,7 +224,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 54</p>
+      <p class="note">App version 55</p>
     </div>
   </div>
 </header>
@@ -414,10 +414,15 @@ const GC=(()=>{
     sb.auth.onAuthStateChange((ev,s)=>{const u=s&&s.user||null;const was=user&&user.id;user=u;
       if(u&&was!==u.id){if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname);pull()}else if(!u){state='off';draw()}});
     document.addEventListener('submit',async e=>{if(e.target.id!=='cform')return;e.preventDefault();const em=document.getElementById('cemail').value.trim();ls.set('gfc-email',em);msg='';
-      const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
+      const native=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:native?'com.paulescobia.grabcal://login':location.origin+location.pathname}});
       if(error){msg=/rate|seconds/i.test(error.message)?'Too many emails just now. Wait a minute and try again.':error.message}else state='sent';draw()});
     document.addEventListener('click',async e=>{if(e.target.id!=='cout')return;await sb.auth.signOut();user=null;state='off';draw()});
     addEventListener('online',()=>{if(user){dirty.size?push():pull()}});
+    // Android app: the email link comes back as com.paulescobia.grabcal://login#access_token=...
+    const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;
+    if(A)A.addListener('appUrlOpen',async({url})=>{const h=new URLSearchParams((url.split('#')[1]||url.split('?')[1]||''));
+      if(h.get('access_token')){const {error}=await sb.auth.setSession({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')});if(error){msg='Sign-in link expired. Send a new one.';draw()}}
+      else if(h.get('error_description')){msg=h.get('error_description').replace(/\+/g,' ');draw()}});
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&user&&dirty.size)push()})}
   return {mark,start,draw};
 })();
@@ -462,22 +467,41 @@ const toDrv=pf=>{const pick=n('pkf'),cf=Math.min(.95,n('com')/100);return (pf-pi
 const toPax=d=>{const pick=n('pkf'),cf=Math.min(.95,n('com')/100);return (d-pick)/(1-cf)+pick};
 function drawQm(){$('farelbl').textContent='Driver earnings quoted (₱)';return;document.querySelector('.fare').dataset.m=qmode;document.querySelectorAll('.qm [data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===qmode));$('farelbl').textContent=qmode==='drv'?'Driver earnings quoted (₱)':'Passenger fare quoted (₱)'}
 let trip=load('gfc-trip',null),tripDone=null;
+/* Android app only: background GPS counts the km for the pick-up leg and the ride. */
+let gpsErr='';
+const GPS=(()=>{const C=window.Capacitor,BG=C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.BackgroundGeolocation;let id=null,last=null,saved=0;
+  const dist=(a,b)=>{const r=Math.PI/180,dl=(b.latitude-a.latitude)*r,dn=(b.longitude-a.longitude)*r,x=Math.sin(dl/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+  function add(loc){if(!trip||!loc||!(loc.accuracy<=35))return;gpsErr='';
+    if(!last){last=loc;drawTrip();return}
+    const d=dist(last,loc),dt=Math.max(1,((loc.time||Date.now())-(last.time||Date.now()))/1000);
+    if(d<8)return;                      // standing still or GPS wobble
+    if(d/dt>45){last=loc;return}        // jump faster than 160 km/h: drop that piece
+    last=loc;const k=trip.p?'rm':'pm';trip[k]=(trip[k]||0)+d;
+    if(Date.now()-saved>5000){saved=Date.now();store('gfc-trip',trip)}drawTrip()}
+  async function start(){if(!BG||id)return;last=null;
+    try{id=await BG.addWatcher({backgroundTitle:'GrabCal is tracking this booking',backgroundMessage:'Counting km for the pick-up and the ride.',requestPermissions:true,stale:false,distanceFilter:10},
+      (loc,err)=>{if(err){gpsErr=err.code==='NOT_AUTHORIZED'?'Location is off for GrabCal. Allow it in Settings, then start again.':'GPS problem: '+(err.message||err.code);drawTrip();return}add(loc)})}
+    catch(e){gpsErr='GPS could not start.';drawTrip()}}
+  async function stop(){if(BG&&id){const i=id;id=null;try{await BG.removeWatcher({id:i})}catch(e){}}last=null}
+  return {on:!!BG,start,stop,settings:()=>BG&&BG.openSettings()};
+})();
+const gkm=m=>GPS.on?` · ${((m||0)/1000).toFixed(1)} km`:'';
 function drawTrip(){
   if(!$('tb1'))return;const now=Date.now(),c=x=>`<a href="#" data-trip="cancel">${x}</a>`;
   let t1,t2='',t3='';
   if(!trip)t1=`<button type="button" class="go" data-trip="start">Start booking</button><span>Tap when you accept. It times the pick-up and the ride for you.</span>`;
   else t1=`<div class="tdone"><b>Accepted ${clock(trip.s)}</b><span>${c('Cancel booking')}</span></div>`;
-  if(trip&&!trip.p)t2=`<div class="tlive"><b>Going to pick-up · ${hm(now-trip.s)}</b></div><button type="button" class="go" data-trip="pick">Passenger in</button>`;
-  else if(trip&&trip.p)t2=`<div class="tdone"><b>Pick-up took ${hm(trip.p-trip.s)}</b></div>`;
-  if(trip&&trip.p)t3=`<div class="tlive"><b>On trip · ${hm(now-trip.p)}</b><span>Add the toll above if you paid one.</span></div><button type="button" class="go" data-trip="end">End booking</button>`;
+  if(trip&&!trip.p)t2=`<div class="tlive"><b>Going to pick-up · ${hm(now-trip.s)}${gkm(trip.pm)}</b>${gpsErr?`<span class="c-cut">${gpsErr}</span>`:''}</div><button type="button" class="go" data-trip="pick">Passenger in</button>`;
+  else if(trip&&trip.p)t2=`<div class="tdone"><b>Pick-up took ${hm(trip.p-trip.s)}${gkm(trip.pm)}</b></div>`;
+  if(trip&&trip.p)t3=`<div class="tlive"><b>On trip · ${hm(now-trip.p)}${gkm(trip.rm)}</b><span>${gpsErr||'Add the toll above if you paid one.'}</span></div><button type="button" class="go" data-trip="end">End booking</button>`;
   $('tb1').innerHTML=t1;$('tb2').innerHTML=t2;$('tb2').hidden=!t2;$('tb3').innerHTML=t3;$('tb3').hidden=!t3;
 }
 document.addEventListener('input',e=>{if(e.target.id==='tolltrip'){$('toll').value=e.target.value;render()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.preventDefault();const a=b.dataset.trip,now=Date.now();
-  if(a==='start'){trip={s:now};if(!cur)logIn(now)}
+  if(a==='start'){trip={s:now};if(!cur)logIn(now);GPS.start()}
   else if(a==='pick'&&trip){trip.p=now}
-  else if(a==='cancel'){trip=null}
-  else if(a==='end'&&trip){const p=trip.p||trip.s;$('pmin').value=trip.p?Math.max(1,Math.round((trip.p-trip.s)/60000)):0;$('min').value=Math.max(1,Math.round((now-p)/60000));
+  else if(a==='cancel'){trip=null;GPS.stop()}
+  else if(a==='end'&&trip){const p=trip.p||trip.s;GPS.stop();if(GPS.on){if(trip.pm>50)$('pkm').value=(trip.pm/1000).toFixed(1);if(trip.rm>50)$('km').value=(trip.rm/1000).toFixed(1)}$('pmin').value=trip.p?Math.max(1,Math.round((trip.p-trip.s)/60000)):0;$('min').value=Math.max(1,Math.round((now-p)/60000));
     const d=new Date(trip.s);$('when').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());whenManual=true;
     tripDone={s:trip.s,p:trip.p||null,e:now};trip=null;store('gfc-trip',null);render();$('add').click();tripDone=null}
   store('gfc-trip',trip);drawTrip()});
@@ -827,7 +851,7 @@ function drawHist(){
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});
 try{const t=localStorage.getItem('gfc-tab');if(t)tab(t)}catch(e){}
-drawCab();drawRoutes();render();drawTrip();drawGpk();GC.start();
+drawCab();drawRoutes();render();drawTrip();drawGpk();GC.start();if(trip)GPS.start();
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})}</script>

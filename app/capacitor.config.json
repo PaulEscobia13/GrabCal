@@ -1,0 +1,14 @@
+{
+  "appId": "com.paulescobia.grabcal",
+  "appName": "GrabCal",
+  "webDir": "www",
+  "server": {
+    "url": "https://paulescobia13.github.io/GrabCal/",
+    "errorPath": "index.html",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0d0f12",
+    "useLegacyBridge": true
+  }
+}

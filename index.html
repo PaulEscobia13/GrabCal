@@ -224,7 +224,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 57</p>
+      <p class="note">App version 58</p>
     </div>
   </div>
 </header>
@@ -510,11 +510,11 @@ function calc(){
   const pick=n('pkf'),cf=Math.min(.95,n('com')/100),raw=n('fare'),paxIn=n('pax')>0?Math.max(0,n('pax')-n('toll')):0,fare=paxIn>0?paxIn:(raw>0?(raw-pick)/(1-cf)+pick:0);
   const dt=km*r.k+mn*r.m,lo=r.b+dt+pick,hi=r.b+dt*2+pick;
   const surge=dt>0?(fare-r.b-pick)/dt:0;
-  const comm=paxIn>0?Math.max(0,paxIn-raw):Math.max(0,fare-pick)*n('com')/100,cutPct=fare-pick>0?comm/(fare-pick)*100:0;
+  const real=paxIn>0&&raw>0,comm=real?Math.max(0,paxIn-raw):Math.max(0,fare-pick)*n('com')/100,cutPct=fare-pick>0?comm/(fare-pick)*100:0;
   const totKm=pkm+km+n('ekm');
   const gas=n('kml')>0?totKm/n('kml')*n('gas'):0;
   const net=fare-comm-gas-n('etoll'),hrs=(mn+n('pmin')+n('emin'))/60;
-  return {r,km,mn,fare,pick,dt,lo,hi,surge,comm,gas,net,totKm,ph:hrs>0?net/hrs:0,paxReal:paxIn>0,cutPct};
+  return {r,km,mn,fare,pick,dt,lo,hi,surge,comm,gas,net,totKm,ph:hrs>0?net/hrs:0,paxReal:real,paxIn:paxIn>0,cutPct};
 }
 
 function render(){
@@ -533,7 +533,7 @@ function render(){
   $('br').innerHTML=
    grp('1 · Pick-up','to the rider: '+pk+' km, about '+n('pmin')+' min',[['Pick-up fare',peso(c.pick)]])+
    grp('2 · The ride','pick-up to drop-off: '+c.km+' km, '+c.mn+' min',[['Base fare',peso(r.b)],['Distance: '+c.km+' km × '+peso(r.k),peso(c.km*r.k)],['Time: '+c.mn+' min × '+peso(r.m),peso(c.mn*r.m)],['Surge ('+s.toFixed(2)+'×)',peso(sur)]])+
-   grp('3 · Your take','',[...(qmode==='drv'?[['Grab pays you (cut already taken)',peso(c.fare-c.comm),'tot rev'],...(c.paxReal?[['Passenger paid in total',peso(c.fare+(n('toll')||0)),'pax'],...(n('toll')>0?[['Toll inside that total',peso(n('toll'))],['Fare without toll',peso(c.fare),'pax']]:[]),["Grab's real cut ("+c.cutPct.toFixed(1)+'%)',peso(c.comm)]]:[['Passenger paid about',peso(c.fare),'pax']])]:[['Passenger pays',peso(c.fare),'tot pax'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut'],['Grab pays you',peso(c.fare-c.comm),'rev']]),['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],...(n('toll')>0?[['Toll (paid back to you)',peso(n('toll'))]]:[]),...(n('etoll')>0?[['Toll on empty drive','−'+peso(n('etoll')),'cut']]:[]),['You keep',peso(c.net),'keep']]);
+   grp('3 · Your take','',[...(qmode==='drv'?[[c.paxIn&&!c.paxReal?'Grab pays you (estimated)':'Grab pays you (cut already taken)',peso(c.fare-c.comm),'tot rev'],...(c.paxIn?[['Passenger paid in total',peso(c.fare+(n('toll')||0)),'pax'],...(n('toll')>0?[['Toll inside that total',peso(n('toll'))],['Fare without toll',peso(c.fare),'pax']]:[]),c.paxReal?["Grab's real cut ("+c.cutPct.toFixed(1)+'%)',peso(c.comm)]:["Grab's cut (estimated, "+n('com')+'%)','−'+peso(c.comm),'cut']]:[['Passenger paid about',peso(c.fare),'pax']])]:[['Passenger pays',peso(c.fare),'tot pax'],['Grab commission ('+n('com')+'%)','−'+peso(c.comm),'cut'],['Grab pays you',peso(c.fare-c.comm),'rev']]),['Gas: '+c.totKm.toFixed(1)+' km incl. '+ek+' km empty','−'+peso(c.gas),'cut'],...(n('toll')>0?[['Toll (paid back to you)',peso(n('toll'))]]:[]),...(n('etoll')>0?[['Toll on empty drive','−'+peso(n('etoll')),'cut']]:[]),['You keep',peso(c.net),'keep']]);
   const o={};keep.forEach(k=>o[k]=$(k).value);store('gfc-set',o);
   drawLog();
 }

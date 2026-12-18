@@ -225,7 +225,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 61</p>
+      <p class="note">App version 62</p>
     </div>
   </div>
 </header>
@@ -512,13 +512,16 @@ function liveFill(fin){if(!trip)return;const now=Date.now(),m=trip.man||{},on=[]
   LIVE.forEach(id=>$(id)&&$(id).classList.toggle('livef',!fin&&on.includes(id)));render()}
 setInterval(()=>{if(trip)liveFill()},5000);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.preventDefault();const a=b.dataset.trip,now=Date.now();
-  if(a==='start'){if(edrive)endEmpty();trip={s:now};if(!cur)logIn(now);GPS.start();liveFill()}
+  if(a==='start'){if(edrive)endEmpty();cleanForm(false);trip={s:now};if(!cur)logIn(now);GPS.start();liveFill()}
   else if(a==='pick'&&trip){trip.p=now;liveFill()}
   else if(a==='cancel'){trip=null;GPS.stop();LIVE.forEach(id=>$(id)&&$(id).classList.remove('livef'))}
   else if(a==='end'&&trip){if(!trip.p){trip.p=trip.s;trip.np=1}liveFill(true);
     const d=new Date(trip.s);$('when').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());whenManual=true;
     tripDone={s:trip.s,p:trip.np?null:trip.p,e:now};trip=null;GPS.stop();store('gfc-trip',null);render();$('add').click();tripDone=null}
   store('gfc-trip',trip);drawTrip()});
+/* A clean slate: after a booking is logged everything clears; at Start booking only the trip boxes clear, the quote stays. */
+function cleanForm(all){['pkm','pmin','km','min','ekm','emin'].forEach(i=>$(i).value=0);['toll','etoll'].forEach(i=>$(i).value=0);
+  if(all){$('fare').value='';$('pax').value='';if(sel>=0){sel=-1;drawRoutes()}}}
 function calc(){
   const r=R[$('veh').value],km=n('km'),mn=n('min'),pkm=n('pkm');
   const pick=n('pkf'),cf=Math.min(.95,n('com')/100),raw=n('fare'),paxIn=n('pax')>0?Math.max(0,n('pax')-n('toll')):0,fare=paxIn>0?paxIn:(raw>0?(raw-pick)/(1-cf)+pick:0);
@@ -814,7 +817,7 @@ $('add').addEventListener('click',()=>{
   if(!cur){cur={in:Date.now()-60000};store('gfc-cur',cur)}
   tickNow();const c=calc(),w=$('when').value?new Date($('when').value):new Date();
   log.push({paxReal:c.paxReal,etoll:n('etoll')||0,sid:cur?cur.in:null,pm:n('pmin')+n('emin'),rmin:n('min'),toll:n('toll')||0,tS:tripDone&&tripDone.s,tP:tripDone&&tripDone.p,tE:tripDone&&tripDone.e,gas:c.gas,dk:c.totKm,gross:c.fare-c.comm,iso:w.getFullYear()+'-'+pad(w.getMonth()+1)+'-'+pad(w.getDate())+'T'+pad(w.getHours())+':'+pad(w.getMinutes()),place:sel>-1?dirName(routes[sel]):'',t:w.toLocaleDateString('en-PH',{weekday:'short'})+' '+w.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),km:c.km,fare:c.fare,s:Math.max(0,c.surge).toFixed(2),net:c.net,ph:c.ph,mins:c.mn+n('pmin')+n('emin')});
-  fixEntry(log[log.length-1]);store('gfc-log',log);$('toll').value=0;$('etoll').value=0;$('pax').value='';setManual(false);drawLog();drawHist();
+  fixEntry(log[log.length-1]);store('gfc-log',log);cleanForm(true);setManual(false);drawLog();drawHist();
   const b=$('add');b.textContent='Added ✓';setTimeout(()=>b.textContent='Log booking',1500);
 });
 

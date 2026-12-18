@@ -166,6 +166,7 @@ main{padding-block:14px 24px}
 .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 2px 8px;position:sticky;top:56px;background:var(--bg);z-index:5}
 .mh b{font:700 20px 'Space Grotesk',sans-serif}.mh span{font-size:13px;color:var(--mute)}
 .day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px;margin-bottom:10px}
+.hsw{margin:0 -2px}.hsl{min-width:0}.hsh{font-size:17px;margin:10px 0 6px}.nd{display:block;font-size:10px;color:var(--hot);font-weight:600;line-height:1.1}.day .dots{margin:4px 0 10px}
 .dh{display:flex;justify-content:space-between;gap:8px;padding:10px 0 8px;border-bottom:1px solid var(--line)}
 .dh b{font-weight:700}.dh span{color:var(--mute);font-size:13px}.dh em{font-style:normal;font-weight:700;color:var(--rev)}
 .tr{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}.tr:last-child{border:0}
@@ -224,7 +225,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 60</p>
+      <p class="note">App version 61</p>
     </div>
   </div>
 </header>
@@ -638,8 +639,8 @@ function dutyHtml(){
 function logIn(t){store('gfc-lastsum',null);cur={in:t||Date.now()};store('gfc-cur',cur);drawLog()}
 function logOut(){
   const I=shiftInfo(),out=Date.now(),sh=load('gfc-shifts',[]);I.S.forEach(x=>{log[x.i].sid=cur.in});store('gfc-log',log);
-  const rec={ekm:+I.eKm.toFixed(1),etoll:Math.round(I.eToll),in:cur.in,out,net:Math.round(I.net),n:I.S.length,km:+I.dk.toFixed(1),gas:Math.round(I.gasP),toll:Math.round(I.toll),gross:Math.round(I.gross)};sh.push(rec);
-  store('gfc-shifts',sh);store('gfc-lastsum',rec);cur=null;store('gfc-cur',null);drawLog();
+  const rec={home:+load('gfc-home',0)||0,ekm:+I.eKm.toFixed(1),etoll:Math.round(I.eToll),in:cur.in,out,net:Math.round(I.net),n:I.S.length,km:+I.dk.toFixed(1),gas:Math.round(I.gasP),toll:Math.round(I.toll),gross:Math.round(I.gross)};sh.push(rec);
+  store('gfc-shifts',sh);store('gfc-lastsum',rec);cur=null;store('gfc-cur',null);drawLog();drawHist();
 }
 function sumHtml(x){
   const h=(x.out-x.in)/3.6e6,need=n('bnd')+n('goal');
@@ -652,21 +653,21 @@ function drawShifts(){if(!$('shifts'))return;
   const sh=load('gfc-shifts',[]).slice().reverse();
   $('shifts').innerHTML=sh.length?sh.map(x=>{const h=(x.out-x.in)/3.6e6;return `<li><div class="l"><b>${new Date(x.in).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b><span>${clock(x.in)}–${clock(x.out)} · ${hm(x.out-x.in)} · ${x.n} booking${x.n==1?'':'s'} · gas ${peso(x.gas)}${x.toll?' · tolls '+peso(x.toll):''}</span></div><div class="r"><b>${peso(x.net)}</b><span>${h>0?peso(x.net/h)+'/hr':''}</span></div></li>`}).join(''):'<li class="empty">No finished shifts yet. Log in when you start and log out when you head home.</li>';
 }
-function shiftLog(){if(!cur)return [];const st=shiftStart(),day=new Date(st).toDateString();return log.map((x,i)=>Object.assign({i},x)).filter(x=>!x.isNew&&x.iso&&(x.sid===cur.in||(!x.sid&&(new Date(x.iso).getTime()>=st||new Date(x.iso).toDateString()===day))))}
+function shiftLog(sh=cur){if(!sh)return [];if(sh!==cur)return log.map((x,i)=>Object.assign({i},x)).filter(x=>x.sid===sh.in&&x.iso);const st=shiftStart(),day=new Date(st).toDateString();return log.map((x,i)=>Object.assign({i},x)).filter(x=>!x.isNew&&x.iso&&(x.sid===cur.in||(!x.sid&&(new Date(x.iso).getTime()>=st||new Date(x.iso).toDateString()===day))))}
 function typicalNet(){const H=(typeof HIST!=='undefined'?HIST:[]).filter(r=>r[2]&&r[3]);if(!H.length)return 350;const e=median(H.map(r=>r[3])),k=median(H.map(r=>r[2]));return e-(n('kml')>0?(k+3)/n('kml')*n('gas'):0)}
 let empt=load('gfc-empty',[]);
-function shiftEmpty(){return cur?empt.filter(x=>x.sid===cur.in):[]}
+function shiftEmpty(sh=cur){return sh?empt.filter(x=>x.sid===sh.in):[]}
 function drawEmpty(){
   const I=shiftInfo();
   $('elist').innerHTML=I.E.length?I.E.map(x=>`<li><div class="l"><b>${esc(x.note||'Empty drive')}</b><span>${clock(x.t)} · ${x.km} km · ${x.min} min${x.toll?' · toll '+peso(x.toll):''}</span></div><div class="r"><b class="neg">−${peso((n('kml')>0?x.km/n('kml')*n('gas'):0)+(+x.toll||0))}</b><span>gas + toll</span></div><button type="button" class="ib" data-edel="${x.id}" aria-label="Remove empty drive">✕</button></li>`).join('')+`<li class="etot"><span>${I.eKm.toFixed(1)} km · ${hm(I.eMin*60000)} unpaid</span><b class="neg">−${peso(I.eGas+I.eToll)}</b></li>`:'<li class="empty">No empty drives this shift.</li>';
 }
-function shiftInfo(){
-  const E=shiftEmpty(),eKm=E.reduce((a,x)=>a+(+x.km||0),0),eMin=E.reduce((a,x)=>a+(+x.min||0),0),eToll=E.reduce((a,x)=>a+(+x.toll||0),0),eGas=n('kml')>0?eKm/n('kml')*n('gas'):0;
-  const S=shiftLog(),net=S.reduce((a,x)=>a+x.net,0)-eGas-eToll,b=n('bnd'),g=n('goal'),need=b+g,left=need-net;
+function shiftInfo(sh=cur){
+  const E=shiftEmpty(sh),eKm=E.reduce((a,x)=>a+(+x.km||0),0),eMin=E.reduce((a,x)=>a+(+x.min||0),0),eToll=E.reduce((a,x)=>a+(+x.toll||0),0),eGas=n('kml')>0?eKm/n('kml')*n('gas'):0;
+  const S=shiftLog(sh),net=S.reduce((a,x)=>a+x.net,0)-eGas-eToll,b=n('bnd'),g=n('goal'),need=b+g,left=need-net;
   const per=S.length?net/S.length:typicalNet();
   const bk=left>0&&per>0?Math.ceil(left/per):0;
   let cyc=60;if(S.length>=2){const t0=new Date(S[0].iso).getTime(),t1=new Date(S[S.length-1].iso).getTime();if(t1>t0)cyc=(t1-t0)/60000/(S.length-1)}
-  const dk=S.reduce((a,x)=>a+(x.dk!=null?x.dk:(x.km||0)+3),0)+eKm+(+load('gfc-home',0)||0),L=n('kml')>0?dk/n('kml'):0;
+  const dk=S.reduce((a,x)=>a+(x.dk!=null?x.dk:(x.km||0)+3),0)+eKm+(sh&&sh!==cur?+sh.home||0:+load('gfc-home',0)||0),L=n('kml')>0?dk/n('kml'):0;
   const toll=S.reduce((a,x)=>a+(+x.toll||0),0),gross=S.reduce((a,x)=>a+(x.gross!=null?x.gross:x.net+(x.gas||0)),0),gasUsed=S.reduce((a,x)=>a+(x.gas||0),0)+eGas;
   return {S,net,b,g,need,left,per,bk,hrs:bk*cyc/60,cyc,fromData:S.length>0,dk,L,gasP:L*n('gas'),toll,gross,gasUsed,E,eKm,eMin,eToll,eGas};
 }
@@ -679,19 +680,19 @@ function shiftHtml(I,short){
   <div class="bar"><i class="b" style="width:${I.need?toB/I.need*100:0}%"></i><i class="g" style="width:${I.need?toG/I.need*100:0}%"></i></div>
   ${I.net<I.b?`<p class="note" style="margin:0">${peso(I.b-I.net)} left for the boundary, then ${peso(I.g)} for you.</p>`:I.left>0?`<p class="note" style="margin:0">Boundary covered. ${peso(I.left)} left to your take-home goal.</p>`:''}${next}${tl}`;
 }
-function shiftBrk(I){
+function shiftBrk(I,sh=cur){const past=sh!==cur;
   const row=(a,b,c)=>`<div class="ln${c?' '+c:''}"><span>${a}</span><span>${b}</span></div>`,gh=(t,sub)=>`<div class="gh"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div>`;
-  const per=n('kml')>0?n('gas')/n('kml'):0,home=+load('gfc-home',0)||0;
+  const per=n('kml')>0?n('gas')/n('kml'):0,home=past?+sh.home||0:+load('gfc-home',0)||0;
   const bKm=I.S.reduce((a,x)=>a+(x.dk!=null?+x.dk:(+x.km||0)+3),0),bGas=I.S.reduce((a,x)=>a+(+x.gas||0),0),bMin=I.S.reduce((a,x)=>a+(+x.mins||0),0);
   const tollBack=I.toll,eTollB=I.S.reduce((a,x)=>a+(+x.etoll||0),0),tollPaid=eTollB+I.eToll;
-  const totKm=bKm+I.eKm+home,on=Date.now()-cur.in;
-  return `<h2>Shift breakdown</h2>`+
+  const totKm=bKm+I.eKm+home,on=(past?sh.out:Date.now())-sh.in;
+  return (past?`<h2 class="hsh">Shift · ${clock(sh.in)}–${clock(sh.out)}</h2>`:`<h2>Shift breakdown</h2>`)+
    gh('Distance',totKm.toFixed(1)+' km in all')+row('Bookings (pick-up, ride, empty after)',bKm.toFixed(1)+' km')+row('Empty drives',I.eKm.toFixed(1)+' km')+row('Drive home',home.toFixed(1)+' km')+
    gh('Time',hm(on)+' on shift')+row('On bookings',hm(bMin*60000))+row('Empty drives',hm(I.eMin*60000))+row('Waiting or between',hm(Math.max(0,on-bMin*60000-I.eMin*60000)))+
    gh('Tolls',peso(tollBack+tollPaid)+' in all')+row('Paid back to you (on trips)',peso(tollBack))+row('You paid (empty drives)','−'+peso(tollPaid),'cut')+
    gh('Gas',peso(bGas+I.eGas+home*per)+' in all')+row('Rate',`${peso(per)}/km · ${peso(n('gas'))}/L · ${n('kml')} km/L`)+row('Bookings ('+bKm.toFixed(1)+' km)','−'+peso(bGas),'cut')+row('Empty drives ('+I.eKm.toFixed(1)+' km)','−'+peso(I.eGas),'cut')+row('Drive home ('+home.toFixed(1)+' km)','−'+peso(home*per),'cut')+row('Gas to top up ('+I.L.toFixed(1)+' L)',peso(I.gasP),'tot')+
-   gh('Money',peso(I.net)+' kept')+row('Grab paid you',peso(I.gross),'tot rev')+row('Gas (bookings and empty drives)','−'+peso(bGas+I.eGas),'cut')+row('Tolls you paid','−'+peso(tollPaid),'cut')+row('You kept',peso(I.net),'keep')+row('Boundary','−'+peso(I.b))+row('Take-home so far',peso(I.net-I.b),'keep')+
-   `<p class="note">Drive home isn't taken off "You kept" until you drive it.</p>`;
+   gh('Money',peso(I.net)+' kept')+row('Grab paid you',peso(I.gross),'tot rev')+row('Gas (bookings and empty drives)','−'+peso(bGas+I.eGas),'cut')+row('Tolls you paid','−'+peso(tollPaid),'cut')+row('You kept',peso(I.net),'keep')+row('Boundary','−'+peso(I.b))+row(past?'Take-home':'Take-home so far',peso(I.net-I.b),'keep')+
+   (past?'':`<p class="note">Drive home isn't taken off "You kept" until you drive it.</p>`);
 }
 function initSwipe(sw,dots,hints,start){
   if(!sw)return;const ds=[...dots.querySelectorAll('[data-s]')],hint=dots.querySelector('span');
@@ -862,19 +863,26 @@ document.addEventListener('click',e=>{const tr=e.target.closest('[data-x]');if(!
   const [t,i]=tr.dataset.x.split(':'),tag=tr.tagName==='LI'?'li':'div';tr.insertAdjacentHTML('afterend',`<${tag} class="brk">${brkHtml(t,+i)}</${tag}>`);tr.setAttribute('aria-expanded','true')});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-x]')){e.preventDefault();e.target.click()}});
 function drawHist(){
-  const own=log.map((x,i)=>[x.iso,x.place||'Logged booking',x.km,Math.round(x.gross!=null?x.gross:x.net),x.fare,null,1,i]).filter(r=>r[0]);
-  const all=HIST.map((r,i)=>r.slice(0,6).concat(0,i)).concat(own).sort((a,b)=>b[0].localeCompare(a[0]));
+  const ld=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  // A booking is filed under the day its shift started, so a night shift stays together.
+  const live=new Set(cur?shiftLog().map(x=>x.i):[]);
+  const own=log.map((x,i)=>[x.iso,x.place||'Logged booking',x.km,Math.round(x.gross!=null?x.gross:x.net),x.fare,null,1,i,x.sid?ld(x.sid):live.has(i)?ld(cur.in):null]).filter(r=>r[0]);
+  const all=HIST.map((r,i)=>r.slice(0,6).concat(0,i,null)).concat(own).map(r=>{r[8]=r[8]||r[0].slice(0,10);return r}).sort((a,b)=>b[0].localeCompare(a[0]));
   if(!all.length){$('hsum').innerHTML='<h2>History</h2><p class="empty">No trips yet. Import your trips file, or log bookings from Check.</p><label class="impb">Import trips file<input type="file" id="himp" accept=".json,application/json" hidden></label>';$('hlist').innerHTML='';return}
   const tot=all.reduce((a,r)=>a+r[3],0),kmT=all.filter(r=>r[2]).reduce((a,r)=>a+r[2],0),eK=all.filter(r=>r[2]).reduce((a,r)=>a+r[3],0);
-  const days=new Set(all.map(r=>r[0].slice(0,10)));
+  const days=new Set(all.map(r=>r[8]));
   $('hsum').innerHTML=`<h2>All trips</h2><div class="d"><span class="c-rev">${peso(tot)}</span> <small>Grab paid you</small></div><div class="duo"><div><b>${all.length}</b><span>trips</span></div><div><b>${days.size}</b><span>days</span></div><div><b>${kmT?peso(eK/kmT):'—'}</b><span>per km</span></div></div><p class="note">${HIST.length?HIST.length+' trips imported from your Grab history, plus':'Trips'} bookings you log here. Earnings are what Grab paid you, before gas. Saved in this browser only.</p><label class="impb">${HIST.length?'Replace imported trips':'Import trips file'}<input type="file" id="himp" accept=".json,application/json" hidden></label>`;
-  const M={};all.forEach(r=>{const m=r[0].slice(0,7),d=r[0].slice(0,10);((M[m]=M[m]||{})[d]=M[m][d]||[]).push(r)});
+  const SH=load('gfc-shifts',[]),M={};all.forEach(r=>{const m=r[8].slice(0,7),d=r[8];((M[m]=M[m]||{})[d]=M[m][d]||[]).push(r)});
   $('hlist').innerHTML=Object.keys(M).sort().reverse().map(m=>{
     const ds=M[m],mt=Object.values(ds).flat(),mn=new Date(m+'-01T12:00');
     return `<div class="mon"><div class="mh"><b>${mn.toLocaleDateString('en-PH',{month:'long',year:'numeric'})}</b><span>${mt.length} trips · ${peso(mt.reduce((a,r)=>a+r[3],0))}</span></div>`+
     Object.keys(ds).sort().reverse().map(d=>{const rs=ds[d],dd=new Date(d+'T12:00');
-      return `<div class="day"><div class="dh"><div><b>${dd.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b> <span>· ${rs.length} trip${rs.length>1?'s':''}</span></div><em>${peso(rs.reduce((a,r)=>a+r[3],0))}</em></div>`+
-      rs.map(r=>trRow(r[6]?'log':'hist',r[7])).join('')+`</div>`}).join('')+`</div>`}).join('');
+      const dh=`<div class="dh"><div><b>${dd.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}</b> <span>· ${rs.length} trip${rs.length>1?'s':''}</span></div><em>${peso(rs.reduce((a,r)=>a+r[3],0))}</em></div>`;
+      const rows=rs.map(r=>{const h=trRow(r[6]?'log':'hist',r[7]);return r[0].slice(0,10)!==d?h.replace('<div class="tm">','<div class="tm"><small class="nd">next day</small>'):h}).join('');
+      const shs=SH.filter(x=>ld(x.in)===d).sort((a,b)=>a.in-b.in);
+      if(!shs.length)return `<div class="day">${dh}${rows}</div>`;
+      return `<div class="day">${dh}<div class="swipe hsw"><div class="hsl">${rows}</div>${shs.map(x=>`<div class="hsl">${shiftBrk(shiftInfo(x),x)}</div>`).join('')}</div><div class="dots">${[0,...shs].map((_,j)=>`<button type="button" data-s="${j}" aria-label="${j?'Shift '+j:'Bookings'}"></button>`).join('')}<span></span></div></div>`}).join('')+`</div>`}).join('');
+  document.querySelectorAll('.hsw').forEach(sw=>{const k=sw.children.length-1;initSwipe(sw,sw.nextElementSibling,k===1?['Swipe for the shift breakdown','Swipe back for bookings']:[`Swipe for ${k} shifts`,...Array.from({length:k},(_,j)=>`Shift ${j+1} of ${k}`)])});
 }
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});

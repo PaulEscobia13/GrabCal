@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:dark;--rev:#5ec8ff;--pax:#b79cff;--bg:#0e0f12;--ink:#f1f2f4;--card:#191b20;--line:#2a2d35;--mute:#9aa0ab;--hot:#c6f432;--on:#111;--ok:#7bd88f;--bad:#ff5c7a;--bar:#000}
 *{box-sizing:border-box;min-width:0}
-.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}.c-cut{color:var(--bad)!important}#ego.stop{background:var(--bad);color:#fff}.erow{display:flex;gap:8px;margin-bottom:10px}.erow .go{flex:1}.elive{margin:-2px 0 10px}input.livef{border-color:var(--hot)!important;box-shadow:0 0 0 1px var(--hot) inset}
+.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}.c-cut{color:var(--bad)!important}.more{border:1px solid var(--line);border-radius:14px;padding:0 12px}.more>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 24px 12px 0;position:relative;min-height:48px;justify-content:center}.more>summary::-webkit-details-marker{display:none}.more>summary::after{content:'▾';position:absolute;right:2px;top:50%;transform:translateY(-50%);color:var(--mute);transition:transform .2s}.more[open]>summary::after{transform:translateY(-50%) rotate(180deg)}.more>summary span{font-size:13px;color:var(--mute)}.more>.fields{padding-bottom:12px}.shdel{margin-top:12px;width:100%}.shdel.arm{background:var(--bad);color:#fff;border-color:var(--bad)}#ego.stop{background:var(--bad);color:#fff}.erow{display:flex;gap:8px;margin-bottom:10px}.erow .go{flex:1}.elive{margin:-2px 0 10px}input.livef{border-color:var(--hot)!important;box-shadow:0 0 0 1px var(--hot) inset}
 .ln.rev span:last-child{color:var(--rev)}.ln.pax span:last-child{color:var(--pax)}
 .fare[data-m=drv] input,.fare[data-m=drv] label{color:var(--rev)}.paxf input,.paxf label{color:var(--pax)}.fare[data-m=pax] input,.fare[data-m=pax] label{color:var(--pax)}
 #e_earn,label[for=e_earn],#l_earn{color:var(--rev)}#e_fare,label[for=e_fare]{color:var(--pax)}#e_net,label[for=e_net]{color:var(--hot)}
@@ -225,7 +225,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 62</p>
+      <p class="note">App version 63</p>
     </div>
   </div>
 </header>
@@ -249,22 +249,26 @@ main{padding-block:14px 24px}
           <div class="full paxf"><label for="pax">Passenger paid in total (₱, incl. toll, from the receipt, optional)</label><input id="pax" type="number" inputmode="decimal" placeholder="Fill in after the trip"></div>
           <button type="button" class="full mini" id="mini"></button>
           <div class="full tstep" id="tb1"></div>
-          <div class="full step">2 · Pick-up</div>
-          <div><label for="pkm">Distance to rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="1"></div>
-          <div><label for="pmin">Time to rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="4"></div>
           <div class="full tstep" id="tb2"></div>
-          <div class="full step">3 · Trip</div>
-          <div><label for="km">Trip distance (km)</label><input id="km" type="number" inputmode="decimal" step="0.1" value="13.2"></div>
-          <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="20"></div>
-          <div class="full"><label for="toll">Toll paid (₱, paid back to you)</label><input id="toll" type="number" inputmode="decimal" value="0"></div>
           <div class="full tstep" id="tb3"></div>
-          <div class="full step">4 · Empty drive after</div>
-          <div><label for="ekm">Distance (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="0"></div>
-          <div><label for="emin">Time (min)</label><input id="emin" type="number" inputmode="decimal" value="0"></div>
-          <div class="full"><label for="etoll">Toll you paid (₱, not paid back)</label><input id="etoll" type="number" inputmode="decimal" value="0"></div>
-          <div class="full step">5 · Details and manual log</div>
-          <div class="full"><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
-          <div class="full"><div class="wl"><label for="when">Booking time</label><span id="wstate">Live: now</span><button type="button" class="lnk" id="wnow" hidden>Back to now</button></div><input id="when" type="datetime-local"></div>
+          <details class="full more" id="more"><summary><b>More</b><span id="moresum">Pick-up, trip, empty drive, time and vehicle</span></summary>
+            <div class="fields">
+            <div class="full step">2 · Pick-up</div>
+            <div><label for="pkm">Distance to rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="1"></div>
+            <div><label for="pmin">Time to rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="4"></div>
+            <div class="full step">3 · Trip</div>
+            <div><label for="km">Trip distance (km)</label><input id="km" type="number" inputmode="decimal" step="0.1" value="13.2"></div>
+            <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="20"></div>
+            <div class="full"><label for="toll">Toll paid (₱, paid back to you)</label><input id="toll" type="number" inputmode="decimal" value="0"></div>
+            <div class="full step">4 · Empty drive after</div>
+            <div><label for="ekm">Distance (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="0"></div>
+            <div><label for="emin">Time (min)</label><input id="emin" type="number" inputmode="decimal" value="0"></div>
+            <div class="full"><label for="etoll">Toll you paid (₱, not paid back)</label><input id="etoll" type="number" inputmode="decimal" value="0"></div>
+            <div class="full step">5 · Booking time and vehicle</div>
+            <div class="full"><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
+            <div class="full"><div class="wl"><label for="when">Booking time</label><span id="wstate">Live: now</span><button type="button" class="lnk" id="wnow" hidden>Back to now</button></div><input id="when" type="datetime-local"></div>
+            </div>
+          </details>
           <div class="full manual"><button type="button" class="addlog" id="logopen">Log booking</button><button type="button" id="add" hidden></button><span>Forgot to tap Start booking? Log it here and set the time and minutes.</span></div>
         </div>
       </form>
@@ -522,6 +526,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if
 /* A clean slate: after a booking is logged everything clears; at Start booking only the trip boxes clear, the quote stays. */
 function cleanForm(all){['pkm','pmin','km','min','ekm','emin'].forEach(i=>$(i).value=0);['toll','etoll'].forEach(i=>$(i).value=0);
   if(all){$('fare').value='';$('pax').value='';if(sel>=0){sel=-1;drawRoutes()}}}
+function moreSum(){const el=$('moresum');if(!el)return;const f=(k,m)=>`${n(k)||0} km · ${n(m)||0} min`;
+  el.textContent=`Pick-up ${f('pkm','pmin')} · Trip ${f('km','min')}${n('toll')?' · toll '+peso(n('toll')):''}${n('ekm')||n('emin')?' · Empty '+f('ekm','emin'):''}`}
 function calc(){
   const r=R[$('veh').value],km=n('km'),mn=n('min'),pkm=n('pkm');
   const pick=n('pkf'),cf=Math.min(.95,n('com')/100),raw=n('fare'),paxIn=n('pax')>0?Math.max(0,n('pax')-n('toll')):0,fare=paxIn>0?paxIn:(raw>0?(raw-pick)/(1-cf)+pick:0);
@@ -535,7 +541,7 @@ function calc(){
 }
 
 function render(){
-  const c=calc();let bad=false,tag,msg;
+  moreSum();const c=calc();let bad=false,tag,msg;
   if(c.fare<c.lo-5){bad=true;tag='Below the matrix';msg='Under the no-surge fare. Check the trip, or a promo may apply.'}
   else if(c.fare>c.hi+5){bad=true;tag='Over the 2× cap';msg='Higher than the legal max for this trip. Keep the receipt.'}
   else{tag='Fair';msg=c.surge<1.05?'Basically no surge.':'Legal, with surge on distance and time.'}
@@ -695,7 +701,7 @@ function shiftBrk(I,sh=cur){const past=sh!==cur;
    gh('Tolls',peso(tollBack+tollPaid)+' in all')+row('Paid back to you (on trips)',peso(tollBack))+row('You paid (empty drives)','−'+peso(tollPaid),'cut')+
    gh('Gas',peso(bGas+I.eGas+home*per)+' in all')+row('Rate',`${peso(per)}/km · ${peso(n('gas'))}/L · ${n('kml')} km/L`)+row('Bookings ('+bKm.toFixed(1)+' km)','−'+peso(bGas),'cut')+row('Empty drives ('+I.eKm.toFixed(1)+' km)','−'+peso(I.eGas),'cut')+row('Drive home ('+home.toFixed(1)+' km)','−'+peso(home*per),'cut')+row('Gas to top up ('+I.L.toFixed(1)+' L)',peso(I.gasP),'tot')+
    gh('Money',peso(I.net)+' kept')+row('Grab paid you',peso(I.gross),'tot rev')+row('Gas (bookings and empty drives)','−'+peso(bGas+I.eGas),'cut')+row('Tolls you paid','−'+peso(tollPaid),'cut')+row('You kept',peso(I.net),'keep')+row('Boundary','−'+peso(I.b))+row(past?'Take-home':'Take-home so far',peso(I.net-I.b),'keep')+
-   (past?'':`<p class="note">Drive home isn't taken off "You kept" until you drive it.</p>`);
+   (past?`<button type="button" class="ghost shdel" data-shdel="${sh.in}">Delete shift</button>`:`<p class="note">Drive home isn't taken off "You kept" until you drive it.</p>`);
 }
 function initSwipe(sw,dots,hints,start){
   if(!sw)return;const ds=[...dots.querySelectorAll('[data-s]')],hint=dots.querySelector('span');
@@ -888,6 +894,12 @@ function drawHist(){
   document.querySelectorAll('.hsw').forEach(sw=>{const k=sw.children.length-1;initSwipe(sw,sw.nextElementSibling,k===1?['Swipe for the shift breakdown','Swipe back for bookings']:[`Swipe for ${k} shifts`,...Array.from({length:k},(_,j)=>`Shift ${j+1} of ${k}`)])});
 }
 HIST=load('gfc-hist',[]);drawHist();render();
+// Delete a finished shift (tap twice). Its bookings stay and go back to their own dates; its empty drives go with it.
+document.addEventListener('click',e=>{const b=e.target.closest('[data-shdel]');if(!b)return;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to delete this shift';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='Delete shift'}},4000);return}
+  const id=+b.dataset.shdel;store('gfc-shifts',load('gfc-shifts',[]).filter(x=>x.in!==id));
+  let ch=false;log.forEach(x=>{if(x.sid===id){delete x.sid;ch=true}});if(ch)store('gfc-log',log);
+  empt=empt.filter(x=>x.sid!==id);store('gfc-empty',empt);drawHist();drawLog()});
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});
 try{const t=localStorage.getItem('gfc-tab');if(t)tab(t)}catch(e){}
 drawCab();drawRoutes();render();drawTrip();drawGpk();GC.start();if(trip){GPS.start();liveFill()}if(edrive){GPS.start();eFill()}else drawEdrive();

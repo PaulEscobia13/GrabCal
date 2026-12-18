@@ -225,7 +225,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 65</p>
+      <p class="note">App version 66</p>
     </div>
   </div>
 </header>
@@ -245,7 +245,7 @@ main{padding-block:14px 24px}
       <form class="card" id="f">
         <div class="fields">
           <div class="full step">1 · Quote</div>
-          <div class="full fare" data-m="drv"><div class="qm" hidden><button type="button" data-q="drv">Driver earnings</button><button type="button" data-q="pax">Passenger fare</button></div><label for="fare" id="farelbl">Driver earnings quoted (₱)</label><input id="fare" type="number" inputmode="decimal" value="242"></div>
+          <div class="full fare" data-m="drv"><div class="qm" hidden><button type="button" data-q="drv">Driver earnings</button><button type="button" data-q="pax">Passenger fare</button></div><label for="fare" id="farelbl">Driver earnings quoted (₱)</label><input id="fare" type="number" inputmode="decimal" value="" placeholder="0"></div>
           <div class="full paxf"><label for="pax">Passenger paid in total (₱, incl. toll, from the receipt, optional)</label><input id="pax" type="number" inputmode="decimal" placeholder="Fill in after the trip"></div>
           <button type="button" class="full mini" id="mini"></button>
           <div class="full tstep" id="tb1"></div>
@@ -727,7 +727,7 @@ function drawLog(){
   const ls=!cur&&load('gfc-lastsum',null);$('sumbox').hidden=!ls;if(ls)$('sumbox').innerHTML=sumHtml(ls);
   if(!cur){$('prog').innerHTML=dutyHtml()+'<p class="note">Your progress, bookings left and gas to top up show here once you log in.</p>';$('shiftbox').hidden=true;$('log').innerHTML='<li class="empty">Not on shift.</li>';return}
   const pIdx=$('pswipe')?Math.round($('pswipe').scrollLeft/Math.max(1,$('pswipe').clientWidth)):0;
-  $('prog').innerHTML=`<div class="swipe" id="pswipe"><div class="pslide">`+dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" value="${load('gfc-home',0)}"></label></div>`+`</div><div class="pslide">${shiftBrk(I)}</div></div><div class="dots" id="pdots"><button type="button" data-s="0" aria-label="Show progress"></button><button type="button" data-s="1" aria-label="Show shift breakdown"></button><span>Swipe for the shift breakdown</span></div>`;
+  $('prog').innerHTML=`<div class="swipe" id="pswipe"><div class="pslide">`+dutyHtml()+shiftHtml(I)+`<div class="gasbox"><div><span>Gas to top up for this shift</span><b>${peso(I.gasP)}</b><em>${I.L.toFixed(1)} L for ${I.dk.toFixed(1)} km${+load('gfc-home',0)?' incl. '+load('gfc-home',0)+' km home':''}, at ${peso(n('gas'))}/L</em></div><label>Drive home (km)<input id="homekm" type="number" inputmode="decimal" step="0.5" placeholder="0" value="${+load('gfc-home',0)||''}"></label></div>`+`</div><div class="pslide">${shiftBrk(I)}</div></div><div class="dots" id="pdots"><button type="button" data-s="0" aria-label="Show progress"></button><button type="button" data-s="1" aria-label="Show shift breakdown"></button><span>Swipe for the shift breakdown</span></div>`;
   initSwipe($('pswipe'),$('pdots'),['Swipe for the shift breakdown','Swipe back for progress'],pIdx);
   $('shiftbox').hidden=!I.S.length;if(I.S.length)$('shiftbox').innerHTML=shiftHtml(I,true);
   const SL=I.S.slice().reverse();
@@ -736,7 +736,7 @@ function drawLog(){
 
 function openLog(){
   const c=calc();$('lsum').className='note '+(qmode==='drv'?'c-rev':'c-pax');$('lsum').textContent=(sel>-1?dirName(routes[sel])+' · ':'')+(qmode==='drv'?'Grab pays you '+peso(c.fare-c.comm):'Passenger fare '+peso(c.fare));
-  $('l_when').value=$('when').value||nowLocal();$('l_pmin').value=n('pmin');$('l_min').value=n('min');$('l_km').value=n('km');$('l_toll').value=n('toll')||'';$('l_pax').value=n('pax')||'';
+  $('l_when').value=$('when').value||nowLocal();$('l_pmin').value=n('pmin')||'';$('l_min').value=n('min')||'';$('l_km').value=n('km')||'';$('l_toll').value=n('toll')||'';$('l_pax').value=n('pax')||'';
   $('lsheet').hidden=false;
 }
 $('logopen').addEventListener('click',openLog);
@@ -749,7 +749,7 @@ $('logopen').addEventListener('click',openLog);
 $('l_cancel').addEventListener('click',()=>$('lsheet').hidden=true);
 $('lsheet').addEventListener('click',e=>{if(e.target.id==='lsheet')$('lsheet').hidden=true});
 $('lf').addEventListener('submit',e=>{e.preventDefault();
-  $('pmin').value=$('l_pmin').value||0;$('min').value=$('l_min').value||0;$('km').value=$('l_km').value||$('km').value;$('toll').value=$('l_toll').value||0;$('pax').value=$('l_pax').value||'';
+  $('pmin').value=$('l_pmin').value;$('min').value=$('l_min').value;$('km').value=$('l_km').value||$('km').value;$('toll').value=$('l_toll').value;$('pax').value=$('l_pax').value||'';
   if($('l_when').value&&$('l_when').value!==nowLocal()){$('when').value=$('l_when').value;whenManual=true}
   render();$('lsheet').hidden=true;$('add').click();
   const b=$('logopen');b.textContent='Logged ✓';setTimeout(()=>b.textContent='Log booking',1500);
@@ -760,7 +760,7 @@ const labelOf=iso=>{const w=new Date(iso);return w.toLocaleDateString('en-PH',{w
 function openEd(t,i){
   edT=t;edI=i;edArm=false;edDirty={};if(t==='log'&&log[i]){edDirty.earn=1;if(log[i].paxReal)edDirty.fare=1}$('e_del').hidden=false;$('e_del').textContent='Delete';$('e_del').classList.remove('arm');
   document.querySelectorAll('#ef [data-only]').forEach(d=>d.hidden=d.dataset.only!==t);
-  if(t==='log'){const x=log[i];$('eft').textContent='Edit logged booking';$('e_when').value=x.iso||'';$('e_place').value=x.place||'';$('e_km').value=x.km??'';$('e_min').value=x.rmin??Math.max(0,(x.mins||0)-(x.pm||0));$('e_fare').value=Math.round((+x.fare||0)+(+x.toll||0));$('e_earn').value=Math.round(x.gross??0);fixEntry(x);$('e_net').value=Math.round(x.net||0);$('e_toll').value=x.toll||0}
+  if(t==='log'){const x=log[i];$('eft').textContent='Edit logged booking';$('e_when').value=x.iso||'';$('e_place').value=x.place||'';$('e_km').value=x.km??'';$('e_min').value=(x.rmin??Math.max(0,(x.mins||0)-(x.pm||0)))||'';$('e_fare').value=Math.round((+x.fare||0)+(+x.toll||0));$('e_earn').value=Math.round(x.gross??0);fixEntry(x);$('e_net').value=Math.round(x.net||0);$('e_toll').value=x.toll||''}
   else{const r=HIST[i];$('eft').textContent='Edit imported trip';$('e_when').value=r[0];$('e_place').value=r[1]||'';$('e_km').value=r[2]??'';$('e_earn').value=r[3]??''}
   $('sheet').hidden=false;if($('e_cut'))edCut();
 }

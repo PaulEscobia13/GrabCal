@@ -225,7 +225,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 63</p>
+      <p class="note">App version 64</p>
     </div>
   </div>
 </header>
@@ -254,11 +254,11 @@ main{padding-block:14px 24px}
           <details class="full more" id="more"><summary><b>More</b><span id="moresum">Pick-up, trip, empty drive, time and vehicle</span></summary>
             <div class="fields">
             <div class="full step">2 · Pick-up</div>
-            <div><label for="pkm">Distance to rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="1"></div>
-            <div><label for="pmin">Time to rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="4"></div>
+            <div><label for="pkm">Distance to rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="0"></div>
+            <div><label for="pmin">Time to rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="0"></div>
             <div class="full step">3 · Trip</div>
-            <div><label for="km">Trip distance (km)</label><input id="km" type="number" inputmode="decimal" step="0.1" value="13.2"></div>
-            <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="20"></div>
+            <div><label for="km">Trip distance (km)</label><input id="km" type="number" inputmode="decimal" step="0.1" value="0"></div>
+            <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="0"></div>
             <div class="full"><label for="toll">Toll paid (₱, paid back to you)</label><input id="toll" type="number" inputmode="decimal" value="0"></div>
             <div class="full step">4 · Empty drive after</div>
             <div><label for="ekm">Distance (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="0"></div>
@@ -542,14 +542,15 @@ function calc(){
 
 function render(){
   moreSum();const c=calc();let bad=false,tag,msg;
-  if(c.fare<c.lo-5){bad=true;tag='Below the matrix';msg='Under the no-surge fare. Check the trip, or a promo may apply.'}
+  if(!(c.km>0)){tag='Add the km';msg=c.fare>0?'Pick a route or open More and put in the trip km to see if this is fair.':'Type the quote to start.'}
+  else if(c.fare<c.lo-5){bad=true;tag='Below the matrix';msg='Under the no-surge fare. Check the trip, or a promo may apply.'}
   else if(c.fare>c.hi+5){bad=true;tag='Over the 2× cap';msg='Higher than the legal max for this trip. Keep the receipt.'}
   else{tag='Fair';msg=c.surge<1.05?'Basically no surge.':'Legal, with surge on distance and time.'}
   const s=Math.max(0,c.surge),b=n('bnd');
   $('res').className='res'+(bad?' bad':'');$('out').classList.toggle('bad',bad);$('mini').className='full mini'+(bad?' bad':'');
   $('mini').innerHTML=`<span class="tag">${tag}</span><span>keep <b>${peso(c.net)}</b></span><em>Details →</em>`;
   $('res').innerHTML=`<div class="rtop"><span class="tag">${tag}</span><span class="rng">${qmode==='drv'?'Fair earnings <b class="c-rev">'+peso(toDrv(c.lo))+' to '+peso(toDrv(c.hi))+'</b>':'Fair fare <b class="c-pax">'+peso(c.lo)+' to '+peso(c.hi)+'</b>'}</span></div>
-  <div class="big">${s.toFixed(2)}×<small> surge</small></div><p class="msg">${msg}</p>
+  <div class="big">${c.km>0?s.toFixed(2)+'×<small> surge</small>':'—'}</div><p class="msg">${msg}</p>
   <div class="trio"><div><b>${peso(c.net)}</b><span>you keep</span></div><div><b>${peso(c.ph)}</b><span>per hour</span></div><div><b>${c.net>0?Math.ceil(b/c.net):'—'}</b><span>like this for boundary</span></div></div>${cmpHtml(c)}`;
   const r=c.r,sur=c.fare-r.b-c.dt-c.pick,pk=n('pkm'),ek=n('ekm');
   const grp=(t,sub,rows)=>`<div class="grp"><div class="gh"><b>${t}</b><span>${sub}</span></div>${rows.map(x=>`<div class="ln${x[2]?' '+x[2]:''}"><span>${x[0]}</span><span>${x[1]}</span></div>`).join('')}</div>`;

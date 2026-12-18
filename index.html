@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:dark;--rev:#5ec8ff;--pax:#b79cff;--bg:#0e0f12;--ink:#f1f2f4;--card:#191b20;--line:#2a2d35;--mute:#9aa0ab;--hot:#c6f432;--on:#111;--ok:#7bd88f;--bad:#ff5c7a;--bar:#000}
 *{box-sizing:border-box;min-width:0}
-.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}.c-cut{color:var(--bad)!important}
+.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}.c-cut{color:var(--bad)!important}input.livef{border-color:var(--hot)!important;box-shadow:0 0 0 1px var(--hot) inset}
 .ln.rev span:last-child{color:var(--rev)}.ln.pax span:last-child{color:var(--pax)}
 .fare[data-m=drv] input,.fare[data-m=drv] label{color:var(--rev)}.paxf input,.paxf label{color:var(--pax)}.fare[data-m=pax] input,.fare[data-m=pax] label{color:var(--pax)}
 #e_earn,label[for=e_earn],#l_earn{color:var(--rev)}#e_fare,label[for=e_fare]{color:var(--pax)}#e_net,label[for=e_net]{color:var(--hot)}
@@ -224,7 +224,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 58</p>
+      <p class="note">App version 59</p>
     </div>
   </div>
 </header>
@@ -477,7 +477,7 @@ const GPS=(()=>{const C=window.Capacitor,BG=C&&C.isNativePlatform&&C.isNativePla
     if(d<8)return;                      // standing still or GPS wobble
     if(d/dt>45){last=loc;return}        // jump faster than 160 km/h: drop that piece
     last=loc;const k=trip.p?'rm':'pm';trip[k]=(trip[k]||0)+d;
-    if(Date.now()-saved>5000){saved=Date.now();store('gfc-trip',trip)}drawTrip()}
+    if(Date.now()-saved>5000){saved=Date.now();store('gfc-trip',trip);liveFill()}drawTrip()}
   async function start(){if(!BG||id)return;last=null;
     try{id=await BG.addWatcher({backgroundTitle:'GrabCal is tracking this booking',backgroundMessage:'Counting km for the pick-up and the ride.',requestPermissions:true,stale:false,distanceFilter:10},
       (loc,err)=>{if(err){gpsErr=err.code==='NOT_AUTHORIZED'?'Location is off for GrabCal. Allow it in Settings, then start again.':'GPS problem: '+(err.message||err.code);drawTrip();return}add(loc)})}
@@ -496,14 +496,25 @@ function drawTrip(){
   if(trip&&trip.p)t3=`<div class="tlive"><b>On trip · ${hm(now-trip.p)}${gkm(trip.rm)}</b><span>${gpsErr||'Add the toll above if you paid one.'}</span></div><button type="button" class="go" data-trip="end">End booking</button>`;
   $('tb1').innerHTML=t1;$('tb2').innerHTML=t2;$('tb2').hidden=!t2;$('tb3').innerHTML=t3;$('tb3').hidden=!t3;
 }
-document.addEventListener('input',e=>{if(e.target.id==='tolltrip'){$('toll').value=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='tolltrip'){$('toll').value=e.target.value;render()}
+  // Typing in a live box during a booking: keep your number, stop auto-filling that box.
+  if(trip&&LIVE.includes(e.target.id)){trip.man=trip.man||{};trip.man[e.target.id]=1;e.target.classList.remove('livef');store('gfc-trip',trip)}});
+/* During a booking the pick-up and trip boxes fill themselves: minutes from your taps, km from GPS (Android app). You can still type over them. */
+const LIVE=['pkm','pmin','km','min'];
+function liveFill(fin){if(!trip)return;const now=Date.now(),m=trip.man||{},on=[];
+  const set=(id,v)=>{const el=$(id);if(!el||m[id])return;on.push(id);if(document.activeElement!==el)el.value=v};
+  set('pmin',trip.np?0:trip.p||fin?Math.max(trip.p?1:0,Math.round(((trip.p||now)-trip.s)/60000)):Math.round((now-trip.s)/60000));
+  if(GPS.on&&(trip.pm>50||!fin))set('pkm',((trip.pm||0)/1000).toFixed(1));
+  if(trip.p){set('min',Math.max(fin?1:0,Math.round((now-trip.p)/60000)));if(GPS.on&&(trip.rm>50||!fin))set('km',((trip.rm||0)/1000).toFixed(1))}
+  LIVE.forEach(id=>$(id)&&$(id).classList.toggle('livef',!fin&&on.includes(id)));render()}
+setInterval(()=>{if(trip)liveFill()},5000);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.preventDefault();const a=b.dataset.trip,now=Date.now();
-  if(a==='start'){trip={s:now};if(!cur)logIn(now);GPS.start()}
-  else if(a==='pick'&&trip){trip.p=now}
-  else if(a==='cancel'){trip=null;GPS.stop()}
-  else if(a==='end'&&trip){const p=trip.p||trip.s;GPS.stop();if(GPS.on){if(trip.pm>50)$('pkm').value=(trip.pm/1000).toFixed(1);if(trip.rm>50)$('km').value=(trip.rm/1000).toFixed(1)}$('pmin').value=trip.p?Math.max(1,Math.round((trip.p-trip.s)/60000)):0;$('min').value=Math.max(1,Math.round((now-p)/60000));
+  if(a==='start'){trip={s:now};if(!cur)logIn(now);GPS.start();liveFill()}
+  else if(a==='pick'&&trip){trip.p=now;liveFill()}
+  else if(a==='cancel'){trip=null;GPS.stop();LIVE.forEach(id=>$(id)&&$(id).classList.remove('livef'))}
+  else if(a==='end'&&trip){GPS.stop();if(!trip.p){trip.p=trip.s;trip.np=1}liveFill(true);
     const d=new Date(trip.s);$('when').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());whenManual=true;
-    tripDone={s:trip.s,p:trip.p||null,e:now};trip=null;store('gfc-trip',null);render();$('add').click();tripDone=null}
+    tripDone={s:trip.s,p:trip.np?null:trip.p,e:now};trip=null;store('gfc-trip',null);render();$('add').click();tripDone=null}
   store('gfc-trip',trip);drawTrip()});
 function calc(){
   const r=R[$('veh').value],km=n('km'),mn=n('min'),pkm=n('pkm');
@@ -851,7 +862,7 @@ function drawHist(){
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});
 try{const t=localStorage.getItem('gfc-tab');if(t)tab(t)}catch(e){}
-drawCab();drawRoutes();render();drawTrip();drawGpk();GC.start();if(trip)GPS.start();
+drawCab();drawRoutes();render();drawTrip();drawGpk();GC.start();if(trip){GPS.start();liveFill()}
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})}</script>

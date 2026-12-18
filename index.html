@@ -225,7 +225,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 64</p>
+      <p class="note">App version 65</p>
     </div>
   </div>
 </header>
@@ -254,16 +254,16 @@ main{padding-block:14px 24px}
           <details class="full more" id="more"><summary><b>More</b><span id="moresum">Pick-up, trip, empty drive, time and vehicle</span></summary>
             <div class="fields">
             <div class="full step">2 · Pick-up</div>
-            <div><label for="pkm">Distance to rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="0"></div>
-            <div><label for="pmin">Time to rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="0"></div>
+            <div><label for="pkm">Distance to rider (km)</label><input id="pkm" type="number" inputmode="decimal" step="0.1" value="" placeholder="0"></div>
+            <div><label for="pmin">Time to rider (min)</label><input id="pmin" type="number" inputmode="decimal" value="" placeholder="0"></div>
             <div class="full step">3 · Trip</div>
-            <div><label for="km">Trip distance (km)</label><input id="km" type="number" inputmode="decimal" step="0.1" value="0"></div>
-            <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="0"></div>
-            <div class="full"><label for="toll">Toll paid (₱, paid back to you)</label><input id="toll" type="number" inputmode="decimal" value="0"></div>
+            <div><label for="km">Trip distance (km)</label><input id="km" type="number" inputmode="decimal" step="0.1" value="" placeholder="0"></div>
+            <div><label for="min">Trip time (min)</label><input id="min" type="number" inputmode="decimal" value="" placeholder="0"></div>
+            <div class="full"><label for="toll">Toll paid (₱, paid back to you)</label><input id="toll" type="number" inputmode="decimal" value="" placeholder="0"></div>
             <div class="full step">4 · Empty drive after</div>
-            <div><label for="ekm">Distance (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="0"></div>
-            <div><label for="emin">Time (min)</label><input id="emin" type="number" inputmode="decimal" value="0"></div>
-            <div class="full"><label for="etoll">Toll you paid (₱, not paid back)</label><input id="etoll" type="number" inputmode="decimal" value="0"></div>
+            <div><label for="ekm">Distance (km)</label><input id="ekm" type="number" inputmode="decimal" step="0.1" value="" placeholder="0"></div>
+            <div><label for="emin">Time (min)</label><input id="emin" type="number" inputmode="decimal" value="" placeholder="0"></div>
+            <div class="full"><label for="etoll">Toll you paid (₱, not paid back)</label><input id="etoll" type="number" inputmode="decimal" value="" placeholder="0"></div>
             <div class="full step">5 · Booking time and vehicle</div>
             <div class="full"><label for="veh">Vehicle</label><select id="veh"><option value="hatch">Hatchback</option><option value="sedan" selected>Sedan</option><option value="suv">AUV / SUV</option><option value="prem">Premium</option></select></div>
             <div class="full"><div class="wl"><label for="when">Booking time</label><span id="wstate">Live: now</span><button type="button" class="lnk" id="wnow" hidden>Back to now</button></div><input id="when" type="datetime-local"></div>
@@ -447,6 +447,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const store=(k,v)=>{let ch=true;try{const j=JSON.stringify(v);ch=localStorage.getItem(k)!==j;localStorage.setItem(k,j)}catch(e){}if(ch)GC.mark(k)};
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(e){return d}};
 const n=id=>parseFloat($(id).value)||0;
+document.querySelectorAll('input[type=number]').forEach(el=>{if(!el.placeholder&&!el.closest('#cab'))el.placeholder='0'});
+document.addEventListener('focusin',e=>{const el=e.target;if(el.matches&&el.matches('input[type=number]'))setTimeout(()=>{try{el.select()}catch(_){}} ,0)});
 
 const set=load('gfc-set',{});try{if(!localStorage.getItem('gfc-mig1')){if(set.com=='20')delete set.com;localStorage.setItem('gfc-mig1','1')}}catch(e){}
 keep.forEach(k=>{if(set[k]!=null)$(k).value=set[k]});
@@ -524,7 +526,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if
     tripDone={s:trip.s,p:trip.np?null:trip.p,e:now};trip=null;GPS.stop();store('gfc-trip',null);render();$('add').click();tripDone=null}
   store('gfc-trip',trip);drawTrip()});
 /* A clean slate: after a booking is logged everything clears; at Start booking only the trip boxes clear, the quote stays. */
-function cleanForm(all){['pkm','pmin','km','min','ekm','emin'].forEach(i=>$(i).value=0);['toll','etoll'].forEach(i=>$(i).value=0);
+function cleanForm(all){['pkm','pmin','km','min','ekm','emin','toll','etoll'].forEach(i=>$(i).value='');
   if(all){$('fare').value='';$('pax').value='';if(sel>=0){sel=-1;drawRoutes()}}}
 function moreSum(){const el=$('moresum');if(!el)return;const f=(k,m)=>`${n(k)||0} km · ${n(m)||0} min`;
   el.textContent=`Pick-up ${f('pkm','pmin')} · Trip ${f('km','min')}${n('toll')?' · toll '+peso(n('toll')):''}${n('ekm')||n('emin')?' · Empty '+f('ekm','emin'):''}`}

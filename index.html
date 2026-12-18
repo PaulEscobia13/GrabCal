@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:dark;--rev:#5ec8ff;--pax:#b79cff;--bg:#0e0f12;--ink:#f1f2f4;--card:#191b20;--line:#2a2d35;--mute:#9aa0ab;--hot:#c6f432;--on:#111;--ok:#7bd88f;--bad:#ff5c7a;--bar:#000}
 *{box-sizing:border-box;min-width:0}
-.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}.c-cut{color:var(--bad)!important}input.livef{border-color:var(--hot)!important;box-shadow:0 0 0 1px var(--hot) inset}
+.c-rev{color:var(--rev)!important}.c-pax{color:var(--pax)!important}.c-pro{color:var(--hot)!important}.c-cut{color:var(--bad)!important}#ego.stop{background:var(--bad);color:#fff}.erow{display:flex;gap:8px;margin-bottom:10px}.erow .go{flex:1}.elive{margin:-2px 0 10px}input.livef{border-color:var(--hot)!important;box-shadow:0 0 0 1px var(--hot) inset}
 .ln.rev span:last-child{color:var(--rev)}.ln.pax span:last-child{color:var(--pax)}
 .fare[data-m=drv] input,.fare[data-m=drv] label{color:var(--rev)}.paxf input,.paxf label{color:var(--pax)}.fare[data-m=pax] input,.fare[data-m=pax] label{color:var(--pax)}
 #e_earn,label[for=e_earn],#l_earn{color:var(--rev)}#e_fare,label[for=e_fare]{color:var(--pax)}#e_net,label[for=e_net]{color:var(--hot)}
@@ -224,7 +224,7 @@ main{padding-block:14px 24px}
       <div class="pk" id="cabk"></div>
       <div class="legend"><span><i style="background:var(--pax)"></i>Passenger fare</span><span><i style="background:var(--rev)"></i>Grab pays you</span><span><i style="background:var(--hot)"></i>You keep</span><span><i style="background:var(--bad)"></i>Costs</span></div>
       <p class="note">LTFRB, in effect since 28 Sep 2026.</p>
-      <p class="note">App version 59</p>
+      <p class="note">App version 60</p>
     </div>
   </div>
 </header>
@@ -309,6 +309,8 @@ main{padding-block:14px 24px}
     <div class="card" id="emptycard">
       <h2>Empty drives</h2>
       <p class="note" style="margin:-4px 0 10px">Unpaid driving, like heading back from Silang. Its gas and tolls come off this shift.</p>
+      <div class="erow"><button type="button" class="go" id="ego">Start empty drive</button><button type="button" class="ghost" id="ecan" hidden>Cancel</button></div>
+      <p class="note elive" id="elive" hidden></p>
       <div class="fields">
         <div class="full"><label for="en">Where (optional)</label><input id="en" placeholder="Silang back to Makati"></div>
         <div><label for="ek">Distance (km)</label><input id="ek" type="number" step="0.1" inputmode="decimal"></div>
@@ -471,18 +473,18 @@ let trip=load('gfc-trip',null),tripDone=null;
 let gpsErr='';
 const GPS=(()=>{const C=window.Capacitor,BG=C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.BackgroundGeolocation;let id=null,last=null,saved=0;
   const dist=(a,b)=>{const r=Math.PI/180,dl=(b.latitude-a.latitude)*r,dn=(b.longitude-a.longitude)*r,x=Math.sin(dl/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
-  function add(loc){if(!trip||!loc||!(loc.accuracy<=35))return;gpsErr='';
-    if(!last){last=loc;drawTrip();return}
+  function add(loc){const T=trip||edrive;if(!T||!loc||!(loc.accuracy<=35))return;gpsErr='';
+    if(!last){last=loc;drawTrip();if(edrive)eFill();return}
     const d=dist(last,loc),dt=Math.max(1,((loc.time||Date.now())-(last.time||Date.now()))/1000);
     if(d<8)return;                      // standing still or GPS wobble
     if(d/dt>45){last=loc;return}        // jump faster than 160 km/h: drop that piece
-    last=loc;const k=trip.p?'rm':'pm';trip[k]=(trip[k]||0)+d;
-    if(Date.now()-saved>5000){saved=Date.now();store('gfc-trip',trip);liveFill()}drawTrip()}
+    last=loc;const k=trip?(trip.p?'rm':'pm'):'m';T[k]=(T[k]||0)+d;
+    if(Date.now()-saved>5000){saved=Date.now();if(trip){store('gfc-trip',trip);liveFill()}else{store('gfc-edrive',edrive);eFill()}}drawTrip()}
   async function start(){if(!BG||id)return;last=null;
     try{id=await BG.addWatcher({backgroundTitle:'GrabCal is tracking this booking',backgroundMessage:'Counting km for the pick-up and the ride.',requestPermissions:true,stale:false,distanceFilter:10},
       (loc,err)=>{if(err){gpsErr=err.code==='NOT_AUTHORIZED'?'Location is off for GrabCal. Allow it in Settings, then start again.':'GPS problem: '+(err.message||err.code);drawTrip();return}add(loc)})}
     catch(e){gpsErr='GPS could not start.';drawTrip()}}
-  async function stop(){if(BG&&id){const i=id;id=null;try{await BG.removeWatcher({id:i})}catch(e){}}last=null}
+  async function stop(){if(trip||edrive)return;if(BG&&id){const i=id;id=null;try{await BG.removeWatcher({id:i})}catch(e){}}last=null}
   return {on:!!BG,start,stop,settings:()=>BG&&BG.openSettings()};
 })();
 const gkm=m=>GPS.on?` · ${((m||0)/1000).toFixed(1)} km`:'';
@@ -509,12 +511,12 @@ function liveFill(fin){if(!trip)return;const now=Date.now(),m=trip.man||{},on=[]
   LIVE.forEach(id=>$(id)&&$(id).classList.toggle('livef',!fin&&on.includes(id)));render()}
 setInterval(()=>{if(trip)liveFill()},5000);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.preventDefault();const a=b.dataset.trip,now=Date.now();
-  if(a==='start'){trip={s:now};if(!cur)logIn(now);GPS.start();liveFill()}
+  if(a==='start'){if(edrive)endEmpty();trip={s:now};if(!cur)logIn(now);GPS.start();liveFill()}
   else if(a==='pick'&&trip){trip.p=now;liveFill()}
   else if(a==='cancel'){trip=null;GPS.stop();LIVE.forEach(id=>$(id)&&$(id).classList.remove('livef'))}
-  else if(a==='end'&&trip){GPS.stop();if(!trip.p){trip.p=trip.s;trip.np=1}liveFill(true);
+  else if(a==='end'&&trip){if(!trip.p){trip.p=trip.s;trip.np=1}liveFill(true);
     const d=new Date(trip.s);$('when').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());whenManual=true;
-    tripDone={s:trip.s,p:trip.np?null:trip.p,e:now};trip=null;store('gfc-trip',null);render();$('add').click();tripDone=null}
+    tripDone={s:trip.s,p:trip.np?null:trip.p,e:now};trip=null;GPS.stop();store('gfc-trip',null);render();$('add').click();tripDone=null}
   store('gfc-trip',trip);drawTrip()});
 function calc(){
   const r=R[$('veh').value],km=n('km'),mn=n('min'),pkm=n('pkm');
@@ -750,6 +752,21 @@ function openEd(t,i){
   $('sheet').hidden=false;if($('e_cut'))edCut();
 }
 function closeEd(){if(edT==='log'&&log[edI]&&log[edI].isNew){log.splice(edI,1);store('gfc-log',log)}$('sheet').hidden=true;edT=null}
+/* Empty drive tracking: tap Start, drive, tap End. Minutes from the clock, km from GPS (Android app); the boxes stay editable. */
+let edrive=load('gfc-edrive',null);
+function drawEdrive(){const b=$('ego');if(!b)return;b.textContent=edrive?'End empty drive':'Start empty drive';b.classList.toggle('stop',!!edrive);
+  $('ecan').hidden=!edrive;$('eadd').hidden=!!edrive;$('elive').hidden=!edrive;
+  if(edrive)$('elive').innerHTML=`<b>Tracking empty drive · ${hm(Date.now()-edrive.s)}${gkm(edrive.m)}</b>${gpsErr?` <span class="c-cut">${gpsErr}</span>`:''}`}
+function eFill(){if(!edrive)return drawEdrive();const m=edrive.man||{};
+  const set=(id,v)=>{const el=$(id);if(!el)return;if(m[id]){el.classList.remove('livef');return}el.classList.add('livef');if(document.activeElement!==el)el.value=v};
+  set('em',Math.round((Date.now()-edrive.s)/60000));if(GPS.on)set('ek',((edrive.m||0)/1000).toFixed(1));drawEdrive()}
+function endEmpty(){if(!edrive)return;const m=edrive.man||{};
+  if(!m.em)$('em').value=Math.max(1,Math.round((Date.now()-edrive.s)/60000));if(GPS.on&&!m.ek)$('ek').value=((edrive.m||0)/1000).toFixed(1);
+  ['ek','em'].forEach(i=>$(i).classList.remove('livef'));edrive=null;store('gfc-edrive',null);GPS.stop();drawEdrive();$('eadd').click()}
+$('ego').addEventListener('click',()=>{if(edrive)return endEmpty();if(trip)return;if(!cur)logIn();edrive={s:Date.now()};['ek','em'].forEach(i=>$(i).value='');store('gfc-edrive',edrive);GPS.start();eFill()});
+$('ecan').addEventListener('click',()=>{edrive=null;store('gfc-edrive',null);GPS.stop();['ek','em'].forEach(i=>{$(i).value='';$(i).classList.remove('livef')});drawEdrive()});
+document.addEventListener('input',e=>{if(edrive&&(e.target.id==='ek'||e.target.id==='em')){edrive.man=edrive.man||{};edrive.man[e.target.id]=1;e.target.classList.remove('livef');store('gfc-edrive',edrive)}});
+setInterval(()=>{if(edrive)eFill()},5000);
 $('eadd').addEventListener('click',()=>{const km=parseFloat($('ek').value)||0,mi=parseFloat($('em').value)||0,tl=parseFloat($('et').value)||0;if(!km&&!mi&&!tl)return;if(!cur)logIn();empt.push({id:Date.now(),sid:cur.in,t:Date.now(),note:$('en').value.trim(),km,min:mi,toll:tl});store('gfc-empty',empt);['en','ek','em','et'].forEach(i=>$(i).value='');drawLog()});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-edel]');if(d){empt=empt.filter(x=>x.id!=d.dataset.edel);store('gfc-empty',empt);drawLog()}});
 $('addbk')?.addEventListener('click',()=>{if(!cur)logIn();log.push({isNew:1,sid:cur.in,iso:nowLocal(),place:'',km:'',rmin:'',pm:n('pmin')+n('emin'),dk:n('pkm')+n('ekm'),fare:'',gross:'',net:0,toll:0,s:'—',mins:0});openEd('log',log.length-1);$('eft').textContent='Add a booking';$('e_del').hidden=true;$('e_fare').value='';$('e_earn').value='';$('e_net').value='';$('e_min').value='';$('e_km').value=''});
@@ -862,7 +879,7 @@ function drawHist(){
 HIST=load('gfc-hist',[]);drawHist();render();
 document.addEventListener('change',e=>{if(e.target.id!=='himp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;HIST=d;store('gfc-hist',HIST);drawHist();render()}).catch(()=>{$('hsum').insertAdjacentHTML('beforeend','<p class="note neg">That file could not be read.</p>')})});
 try{const t=localStorage.getItem('gfc-tab');if(t)tab(t)}catch(e){}
-drawCab();drawRoutes();render();drawTrip();drawGpk();GC.start();if(trip){GPS.start();liveFill()}
+drawCab();drawRoutes();render();drawTrip();drawGpk();GC.start();if(trip){GPS.start();liveFill()}if(edrive){GPS.start();eFill()}else drawEdrive();
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}})}</script>
